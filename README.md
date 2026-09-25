@@ -107,7 +107,7 @@ A minimal project layout is:
 .
 ├── config.yaml
 ├── initial_config.cif
-├── md_nvt.py_pytorch_mace_min_hop_Manual_mod.py
+├── main.py
 └── README.md
 ```
 
