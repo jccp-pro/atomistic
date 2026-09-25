@@ -1,0 +1,1373 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>STM Simulation Viewer</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@300;400;500&display=swap');
+
+  :root {
+    --bg: #0d0f14;
+    --panel: #13161e;
+    --panel2: #1a1e28;
+    --border: #2a2f3e;
+    --accent: #4a9eff;
+    --accent2: #ff7a2f;
+    --text: #c8d0e0;
+    --text-dim: #6a7490;
+    --text-bright: #e8eaf0;
+    --green: #4ade80;
+    --red: #f87171;
+    --input-bg: #0d0f14;
+    --group-label: #8892aa;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'IBM Plex Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  /* ── Title bar ─────────────────────────────────────── */
+  #titlebar {
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    padding: 8px 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-shrink: 0;
+  }
+  #titlebar .logo {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--accent);
+    letter-spacing: 0.08em;
+  }
+  #titlebar .subtitle {
+    font-size: 11px;
+    color: var(--text-dim);
+    font-family: 'IBM Plex Mono', monospace;
+  }
+
+  /* ── Main layout ────────────────────────────────────── */
+  #main {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+  }
+
+  /* ── Control panel ──────────────────────────────────── */
+  #controls {
+    width: 240px;
+    flex-shrink: 0;
+    background: var(--panel);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    padding: 10px;
+    gap: 10px;
+  }
+
+  .group {
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    overflow: hidden;
+  }
+  .group-title {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--group-label);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    padding: 6px 10px;
+    background: rgba(255,255,255,0.03);
+    border-bottom: 1px solid var(--border);
+  }
+  .group-body {
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    align-items: center;
+  }
+  .row.four {
+    grid-template-columns: auto 1fr auto 1fr;
+    gap: 4px;
+  }
+
+  label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    color: var(--text-dim);
+    text-align: right;
+  }
+
+  select, input[type=number], input[type=text] {
+    background: var(--input-bg);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    color: var(--text-bright);
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    padding: 4px 6px;
+    width: 100%;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  select:focus, input:focus {
+    border-color: var(--accent);
+  }
+  select { cursor: pointer; }
+
+  .full-width { grid-column: 1 / -1; }
+
+  /* Buttons */
+  .btn-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+  button {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    font-weight: 500;
+    padding: 7px 6px;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    cursor: pointer;
+    transition: all 0.15s;
+    letter-spacing: 0.04em;
+  }
+  .btn-primary {
+    background: var(--accent);
+    color: #000;
+    border-color: var(--accent);
+  }
+  .btn-primary:hover { filter: brightness(1.15); }
+  .btn-secondary {
+    background: var(--panel2);
+    color: var(--text);
+  }
+  .btn-secondary:hover { border-color: var(--accent); color: var(--accent); }
+  .btn-secondary:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  /* Info table */
+  .info-table {
+    display: grid;
+    grid-template-columns: auto auto auto auto;
+    gap: 4px 8px;
+    align-items: center;
+  }
+  .info-key {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    color: var(--text-dim);
+    text-align: right;
+  }
+  .info-val {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    color: var(--accent);
+    background: var(--input-bg);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    padding: 2px 5px;
+    text-align: right;
+    min-width: 44px;
+  }
+
+  /* ── Plot area ──────────────────────────────────────── */
+  #plot-area {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    background: var(--bg);
+    overflow: hidden;
+    padding: 10px;
+    gap: 0;
+  }
+
+  /* canvas-wrap fills all remaining space in the plot area */
+  #canvas-wrap {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    align-items: stretch;
+    gap: 10px;
+  }
+
+  /* Canvas container expands to fill the flex space */
+  #stm-canvas-container {
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+
+  #stm-canvas {
+    image-rendering: pixelated;
+    border: 1px solid var(--border);
+    box-shadow: 0 0 40px rgba(74,158,255,0.08);
+    cursor: crosshair;
+    /* display size set by JS to fill container while preserving aspect ratio */
+  }
+
+  /* Colorbar — slim fixed-width right column */
+  #colorbar-wrap {
+    flex-shrink: 0;
+    width: 56px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+  #colorbar-label-top, #colorbar-label-bot {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 9px;
+    color: var(--text-dim);
+    white-space: nowrap;
+    text-align: center;
+    line-height: 1.2;
+  }
+  #colorbar-inner {
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+    display: flex;
+    align-items: stretch;
+    justify-content: center;
+    gap: 4px;
+  }
+  #colorbar-canvas {
+    border: 1px solid var(--border);
+    width: 16px;
+    flex-shrink: 0;
+  }
+  #colorbar-title {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 9px;
+    color: var(--text-dim);
+    writing-mode: vertical-rl;
+    text-orientation: mixed;
+    transform: rotate(180deg);
+    letter-spacing: 0.06em;
+    flex-shrink: 0;
+  }
+
+  /* Placeholder — centres itself inside the flex plot area */
+  #placeholder {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    color: var(--text-dim);
+  }
+  #placeholder .icon {
+    font-size: 48px;
+    opacity: 0.3;
+  }
+  #placeholder p {
+    font-size: 13px;
+    text-align: center;
+    max-width: 280px;
+    line-height: 1.6;
+  }
+  #placeholder code {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: var(--accent);
+    background: var(--panel2);
+    padding: 2px 6px;
+    border-radius: 3px;
+  }
+
+  /* Toolbar */
+  #toolbar {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    display: flex;
+    gap: 6px;
+  }
+  .tool-btn {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    color: var(--text-dim);
+    font-size: 14px;
+    width: 30px;
+    height: 30px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.15s;
+    padding: 0;
+  }
+  .tool-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .tool-btn.active { border-color: var(--accent); color: var(--accent); background: rgba(74,158,255,0.1); }
+
+  /* Cursor tooltip */
+  #cursor-info {
+    position: absolute;
+    bottom: 10px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    color: var(--text-dim);
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 4px 10px;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+
+  /* ── Status bar ─────────────────────────────────────── */
+  #statusbar {
+    background: var(--panel);
+    border-top: 1px solid var(--border);
+    padding: 4px 14px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    color: var(--text-dim);
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    flex-shrink: 0;
+    min-height: 24px;
+  }
+  #statusbar .seg { display: flex; align-items: center; gap: 6px; }
+  #statusbar .seg-key { color: var(--text-dim); }
+  #statusbar .seg-val { color: var(--text-bright); }
+  #statusbar .dot {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--text-dim);
+    display: inline-block;
+  }
+  #statusbar .dot.green { background: var(--green); box-shadow: 0 0 6px var(--green); }
+
+  .load-detail {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 9px;
+    line-height: 1.45;
+    color: var(--text-dim);
+    background: var(--input-bg);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 6px 7px;
+    min-height: 28px;
+    word-break: break-word;
+  }
+  .load-detail.ok { color: var(--green); border-color: rgba(74,222,128,.45); }
+  .load-detail.err { color: var(--red); border-color: rgba(248,113,113,.55); }
+
+  /* File input hidden */
+  #file-input { display: none; }
+
+  /* Loading overlay */
+  #loading {
+    display: none;
+    position: absolute;
+    inset: 0;
+    background: rgba(13,15,20,0.8);
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 12px;
+    z-index: 10;
+  }
+  #loading.show { display: flex; }
+  .spinner {
+    width: 32px; height: 32px;
+    border: 3px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  #loading p { font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: var(--text-dim); }
+
+  /* Demo data button */
+  .demo-chip {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    padding: 3px 8px;
+    border: 1px dashed var(--accent2);
+    border-radius: 3px;
+    color: var(--accent2);
+    cursor: pointer;
+    background: none;
+    letter-spacing: 0.06em;
+  }
+  .demo-chip:hover { background: rgba(255,122,47,0.1); }
+
+  /* Zoom controls */
+  #zoom-controls {
+    position: absolute;
+    bottom: 10px;
+    right: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+</style>
+</head>
+<body>
+
+<div id="titlebar">
+  <span class="logo">⬡ STM VIEWER</span>
+  <span class="subtitle">VASP PARCHG Simulation — Web Edition</span>
+  <div style="flex:1"></div>
+  <button class="demo-chip" id="demo-btn">⚗ Load Demo Data</button>
+</div>
+
+<div id="main">
+  <!-- ── Controls ── -->
+  <div id="controls">
+
+    <div class="group">
+      <div class="group-title">File</div>
+      <div class="group-body">
+        <button class="btn-primary" id="load-btn">▲ Load PARCHG</button>
+        <input type="file" id="file-input" accept="*">
+        <div class="row">
+          <button class="btn-secondary" id="save-img-btn" disabled>⬇ Image</button>
+          <button class="btn-secondary" id="save-dat-btn" disabled>⬇ Data</button>
+        </div>
+        <div id="load-detail" class="load-detail">No file loaded.</div>
+      </div>
+    </div>
+
+    <div class="group">
+      <div class="group-title">Parameters</div>
+      <div class="group-body">
+        <select id="iso-mode">
+          <option value="0">Iso Height</option>
+          <option value="1">Iso Current</option>
+        </select>
+
+        <div class="row four">
+          <label>Px</label>
+          <input type="number" id="repeat-x" value="1" min="1" max="10" step="1">
+          <label>Py</label>
+          <input type="number" id="repeat-y" value="1" min="1" max="10" step="1">
+        </div>
+
+        <div class="row four">
+          <label>Zc</label>
+          <input type="number" id="zcut" value="50" min="0" max="1500" step="1">
+          <label>Pc</label>
+          <input type="number" id="pc" value="50" min="0" max="99" step="1">
+        </div>
+
+        <div class="row four">
+          <label>σ</label>
+          <input type="number" id="sigma" value="2.0" min="0" max="10" step="0.1">
+          <label>Cmap</label>
+          <select id="cmap" style="font-size:10px">
+            <option value="blue_orange_yellow">blue_orange_yellow</option>
+            <option value="black_blue_orange">black_blue_orange</option>
+            <option value="black_blue_yellow">black_blue_yellow</option>
+            <option value="black_yellow_white">black_yellow_white</option>
+            <option value="hot">hot</option>
+            <option value="hot_r">hot_r</option>
+            <option value="Blues">Blues</option>
+            <option value="Blues_r">Blues_r</option>
+            <option value="bwr">bwr</option>
+            <option value="bwr_r">bwr_r</option>
+            <option value="coolwarm">coolwarm</option>
+            <option value="coolwarm_r">coolwarm_r</option>
+            <option value="seismic">seismic</option>
+            <option value="seismic_r">seismic_r</option>
+            <option value="RdBu">RdBu</option>
+            <option value="RdBu_r">RdBu_r</option>
+            <option value="RdYlBu">RdYlBu</option>
+            <option value="RdYlBu_r">RdYlBu_r</option>
+            <option value="viridis">viridis</option>
+            <option value="plasma">plasma</option>
+            <option value="inferno">inferno</option>
+            <option value="magma">magma</option>
+            <option value="twilight">twilight</option>
+            <option value="twilight_shifted">twilight_shifted</option>
+            <option value="turbo">turbo</option>
+            <option value="gray">gray</option>
+          </select>
+        </div>
+
+        <div class="row four">
+          <label>min</label>
+          <input type="text" id="vmin" placeholder="auto">
+          <label>max</label>
+          <input type="text" id="vmax" placeholder="auto">
+        </div>
+
+        <button class="btn-primary" id="apply-btn">↻ Apply</button>
+      </div>
+    </div>
+
+    <div class="group">
+      <div class="group-title">Grid Info</div>
+      <div class="group-body">
+        <div class="info-table">
+          <span class="info-key">NX =</span><span class="info-val" id="info-nx">—</span>
+          <span class="info-key">a =</span><span class="info-val" id="info-a">—</span>
+          <span class="info-key">NY =</span><span class="info-val" id="info-ny">—</span>
+          <span class="info-key">b =</span><span class="info-val" id="info-b">—</span>
+          <span class="info-key">NZ =</span><span class="info-val" id="info-nz">—</span>
+          <span class="info-key">c =</span><span class="info-val" id="info-c">—</span>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ── Plot Area ── -->
+  <div id="plot-area">
+    <div id="loading">
+      <div class="spinner"></div>
+      <p id="loading-msg">Processing...</p>
+    </div>
+
+    <div id="placeholder">
+      <div class="icon">🔬</div>
+      <p>Load a VASP <code>PARCHG</code> file to visualize STM simulation data, or click <strong>⚗ Load Demo Data</strong> to explore with a synthetic surface.</p>
+    </div>
+
+    <div id="canvas-wrap" style="display:none">
+      <div id="stm-canvas-container">
+        <canvas id="stm-canvas"></canvas>
+      </div>
+      <div id="colorbar-wrap">
+        <span id="colorbar-label-top">—</span>
+        <div id="colorbar-inner">
+          <canvas id="colorbar-canvas" width="16" height="200"></canvas>
+          <span id="colorbar-title">Charge Density</span>
+        </div>
+        <span id="colorbar-label-bot">—</span>
+      </div>
+    </div>
+
+    <div id="toolbar">
+      <button class="tool-btn" id="zoom-in-btn" title="Zoom in">＋</button>
+      <button class="tool-btn" id="zoom-out-btn" title="Zoom out">－</button>
+      <button class="tool-btn" id="zoom-reset-btn" title="Reset zoom">⊙</button>
+    </div>
+
+    <div id="cursor-info">x: — Å   y: — Å   val: —</div>
+  </div>
+</div>
+
+<div id="statusbar">
+  <div class="seg"><span class="dot" id="status-dot"></span><span id="status-msg">Please load a PARCHG file</span></div>
+  <div class="seg" id="status-z" style="display:none">
+    <span class="seg-key">Zm =</span><span class="seg-val" id="sv-zm">—</span>
+    <span class="seg-key">Zn =</span><span class="seg-val" id="sv-zn">—</span>
+  </div>
+  <div class="seg" id="status-v" style="display:none">
+    <span class="seg-key">vmin =</span><span class="seg-val" id="sv-vmin">—</span>
+    <span class="seg-key">vmax =</span><span class="seg-val" id="sv-vmax">—</span>
+  </div>
+</div>
+
+<script>
+// ============================================================
+// STM Viewer — browser implementation matched to Zheng15.py
+// Numerical parity targets:
+//   * ASE VaspChargeDensity charge normalization (divide by cell volume)
+//   * identical iso-height / iso-current definitions
+//   * tile BEFORE Gaussian smoothing
+//   * SciPy gaussian_filter defaults: reflect boundary, truncate=4.0
+//   * same real-space coordinate construction and repeat semantics
+//   * Matplotlib 256-entry colormap LUTs
+// ============================================================
+
+const CMAP_B64 = {"blue_orange_yellow":"AAAzAAA1AAA4AAA6AAA9AABAAABCAABFAABHAABKAABNAABPAABSAABUAABXAABaAABcAABfAABhAABkAABnAANqAAZuAAhxAAt1AA14ABB8ABN/ABWDABiGABqKAB2NACCQACKUACWXACibACqeAC2iAC+lADKpADSrADeuADqxADyzAD+2AEG4AES7AEe+AEnAAEzDAE/GAFHIAFTLAFbNAFnQAFzTAF7VAGHYAGPaAGbdAmnfBWvgCG7iCnDkDXPlD3XnEnjpFXvrF33sGoDuHIPwH4XyIojzJIr1J433KZD5LJL6L5X8MZf+OJf4QpXrTZLeV4/RYo3EbIq3doiqgYWdi4KQloCDoH12qntptXhcv3VPynNC1HA13m4o6Wsb82gO/mYB/2cA/2kA/2sA/2wA/24A/3AA/3EA/3MA/3UA/3cA/3gA/3oA/3wA/34A/38A/4EA/4MA/4UA/4YA/4gA/4oA/4sA/40A/48A/5EA/5IA/5QA/5YA/5gA/5kA/5sA/50A/58A/6AA/6IA/6QA/6UA/6cA/6kA/6sA/6wA/64A/7AA/7IA/7MA/7UA/7cA/7kA/7oA/7wA/74A/8AA/8EA/8MA/8UA/8YA/8gA/8oA/8wA/80A/88A/9EA/9MA/9QA/9YA/9gA/9oA/9sA/90A/98A/+AA/+IA/+QA/+YA/+cA/+kA/+sA/+0A/+4B/+8D//AG//AI//EL//IO//MQ//QT//UV//YY//cb//cd//gg//ki//ol//so//wq//0t//4v//4y//83//88//9B//9G//9M//9R//9W//9b//9g//9m//9r//9w//91//96//+A//+F//+K//+P//+U//+Z//+c//+e//+h//+j//+m//+p//+r//+u//+w//+z//+2//+4//+7//+9///A///D///F///I///L///N///Q///S///V///Y///a///d///f///i///l///n///q///s///v///y///0///3///5///8////","black_blue_orange":"AAAAAAABAAACAAADAAAEAAAGAAAHAAAIAAAJAAAKAAAMAAANAAAOAAAPAAAQAAASAAATAAAUAAAVAAAWAAAYAAAZAAAaAAAbAAAcAAAeAAAfAAAgAAAhAAAiAAAkAAAlAAAmAAAnAAAoAAAqAAArAAAsAAAtAAAuAAAwAAAxAAAyAAAzAAA0AAA1AAA3AAA4AAA5AAA6AAA8AAA9AAA+AAA/AABAAABCAABDAABEAABFAABGAABIAABJAABKAABLAABMAABOAABPAABQAABRAABSAABUAABVAABWAABXAABYAABaAABbAABcAABdAABeAABgAABhAABiAABjAABkAABmAAFoAAJqAANtAARvAAVxAAd0AAh2AAl5AAp7AAx+AA2AAA6CAA+FABCHABKKABOMABSOABWRABaTABiWABmYABqaABudAByfAB6iAB+kACCmACGpACKrACSuACWwACayACe1ACi3ACq6ACu8ACy+AC3BAC7DADDGADHIADLKADPMADTNADbPADfQADjRADnSADrTADzVAD3WAD7XAD/YAEDZAELbAEPcAETdAEXeAEbfAEjhAEniAErjAEvkAEzlAE7nAE/oAFDpAFHqAFLrAFTtAFXuAFbvAFfwAFjxAFrzAFv0AFz1AF32AF73AGD5AGH6AGL7AGP8AGT9AGb/Bmb5DGfzEmjsGGnmHmrhJGrbKmvUMGzONm3IO23DQm68SG+2TnCwVHGqWnKkYHKeZnOYbHSScnWMeHaGfnaAhHd6inh0kHlulnpom3pjontcqHxWrn1QtH5Kun5EwH8+xoA4zIEy0oIs2IIm3oMg5IQa6oUU8IYO9oYI/IcC/4gA/4kC/4oE/4oF/4sH/4wI/40K/44M/44N/48P/5AQ/5ES/5IU/5IV/5MX/5QY/5Ua/5Yc/5Yd/5cf/5gg/5ki/5ok/5ol/5sn/5wo/50q/54s/54t/58v/6Aw/6Ey/6I0/6I1/6M3/6Q4/6U6/6Y8/6Y9/6c//6hA/6lC/6pE","black_blue_yellow":"AAAAAAACAAAEAAAGAAAIAAAKAAANAAAPAAARAAATAAAVAAAXAAAaAAAcAAAeAAAgAAAiAAAlAAAnAAApAAArAAAtAAAvAAAyAAA0AAA2AAA4AAA6AAA9AAA/AABBAABDAABFAABHAABKAABMAABOAABQAABSAABVAABXAABZAABbAABdAABfAABiAABkAABmAABoAABqAABtAABvAABxAABzAAB1AAB3AAB6AAB8AAB+AACAAACCAACFAACHAACJAACLAACNAACPAACQAACSAACUAACWAACYAACaAACbAACdAACfAAChAACjAACkAACmAACoAACqAACsAACuAACvAACxAACzAAC1AAC3AAC4AAC6AAC8AAC+AADAAADCAADDAADFAADHAADJAADLAADMAADOAADQAADSAADUAADWAADXAADZAADbAADdAADfAADgAADiAADkAADmAADoAADqAADrAADtAADvAADxAADzAAD0AAD2AAD4AAD6AAD8AAD+AAL/AAb/AAr/AA7/ABH/ABb/ABr/AB7/ACL/ACb/ACr/AC7/ADL/ADb/ADr/AD7/AEL/AEb/AEr/AE7/AFH/AFb/AFr/AF7/AGL/AGb/AGr/AG7/AHL/AHb/AHr/AH7/AIL/AIb/AIr/AI7/AJH/AJb/AJr/AJ7/AKL/AKb/AKr/AK7/ALL/ALb/ALr/AL7/AML/AMb/AMr/AM7/ANH/ANb/ANr/AN7/AOL/AOb/AOr/AO7/APL/APb/APr/AP7/A//8B//4C//0D//wEv/sF//oG//kH//gI//cJ//YK//TL//QM//MN//IO//DP//AQ/+8R/+4S/+zT/+wUv+sV/+oW/+jX/+gY/+cZ/+Ya/+Tb/+Qc/+Md/+Ie/+Df/+Ag/98h/94i/90j/9wkv9sl/9om/9kn/9go/9cp/9Yq/9Ur/9Qs/9Mt/9Iu/9Ev/9Aw/88x/84y/80z/8w0v8s1/8o2/8k3/8g4/8c5/8Y6/8U7/8Q8/8M9/8I+/8E//8A","black_yellow_white":"AAAAAQEAAgIAAwMABAQABQUABgYABwcACAgACgoACwsADAwADQ0ADg4ADw8AEBAAEREAExMAFBQAFRUAFhYAFxcAGBgAGRkAGhoAGxsAHR0AHh4AHx8AICAAISEAIiIAIyMAJCQAJSUAJiYAJycAKCgAKSkAKysALCwALS0ALi4ALy8AMDAAMTEAMjIANDQANjYAODgAOjoAPT0APz8AQUEAQ0MARkYASEgASkoATEwATk4AUVEAU1MAVVUAV1cAWVkAXFwAXl4AYGAAYmIAZGQAZ2cAaWkAa2sAbW0Ab28AcXEAdHQAdnYAeHgAenoAfX0Af38AgYEAg4MAhYUAh4cAiooAjIwAjo4AkJAAkpIAlZUAl5cAmZkAm5sAnZ0AoKAAoqIApKQApqYAqakAq6sAra0Ar68AsbEAs7MAtrYAuLgAuroAvLwAv78AwcEAw8MAxcUAx8cAysoAzMwAzs4A0NAA0tIA1NQA19cA2dkA29sA3d0A4OAA4uIA5OQA5uYA6OgA6+sA7e0A7+8A8fEA8/MA9vYA+PgA+voA/PwA/v4A//8B//8E//8G//8I//8K//8M//8P//8R//8T//8V//8X//8a//8c//8e//8g//8i//8l//8n//8p//8r//8t//8w//8y//80//82//84//87//89//8///9B//9D//9G//9I//9K//9M//9O//9R//9T//9V//9X//9Z//9c//9e//9g//9i//9k//9n//9p//9r//9t//9v//9y//90//92//94//96//99//9///+B//+D//+F//+I//+K//+M//+O//+Q//+T//+V//+X//+Z//+b//+e//+g//+i//+k//+m//+p//+r//+t//+v//+x//+0//+2//+4//+6//+8//+////B///D///F///H///K///M///N///P///Q///S///T///V///W///Y///Z///a///c///d///f///g///i///j///l///m///o///p///r///s///u","hot":"CgAADQAADwAAEgAAFQAAFwAAGgAAHAAAHwAAIgAAJAAAJwAAKgAALAAALwAAMQAANAAANwAAOQAAPAAAPwAAQQAARAAARgAASQAATAAATgAAUQAAVAAAVgAAWQAAWwAAXgAAYQAAYwAAZgAAaQAAawAAbgAAcAAAcwAAdgAAeAAAewAAfgAAgAAAgwAAhQAAiAAAiwAAjQAAkAAAkwAAlQAAmAAAmgAAnQAAoAAAogAApQAAqAAAqgAArQAArwAAsgAAtQAAtwAAugAAvQAAvwAAwgAAxAAAxwAAygAAzAAAzwAA0gAA1AAA1wAA2QAA3AAA3wAA4QAA5AAA5wAA6QAA7AAA7gAA8QAA9AAA9gAA+QAA/AAA/gAA/wIA/wUA/wcA/woA/wwA/w8A/xIA/xQA/xcA/xoA/xwA/x8A/yEA/yQA/ycA/ykA/ywA/y8A/zEA/zQA/zYA/zkA/zwA/z4A/0EA/0QA/0YA/0kA/0sA/04A/1EA/1MA/1YA/1kA/1sA/14A/2AA/2MA/2YA/2gA/2sA/24A/3AA/3MA/3UA/3gA/3sA/30A/4AA/4MA/4UA/4gA/4oA/40A/5AA/5IA/5UA/5cA/5oA/50A/58A/6IA/6UA/6cA/6oA/6wA/68A/7IA/7QA/7cA/7oA/7wA/78A/8EA/8QA/8cA/8kA/8wA/88A/9EA/9QA/9YA/9kA/9wA/94A/+EA/+QA/+YA/+kA/+sA/+4A//EA//MA//YA//kA//sA//4A//8C//8G//8K//8O//8S//8W//8a//8e//8i//8m//8q//8u//8y//82//86//8+//9B//9F//9J//9N//9R//9V//9Z//9d//9h//9l//9p//9t//9x//91//95//99//+A//+E//+I//+M//+Q//+U//+Y//+c//+g//+k//+o//+s//+w//+0//+4//+8//+////D///H///L///P///T///X///b///f///j///n///r///v///z///3///7////","hot_r":"///////7///3///z///v///r///n///j///f///b///X///T///P///L///H///D//+///+8//+4//+0//+w//+s//+o//+k//+g//+c//+Y//+U//+Q//+M//+I//+E//+A//99//95//91//9x//9t//9p//9l//9h//9d//9Z//9V//9R//9N//9J//9F//9B//8+//86//82//8y//8u//8q//8m//8i//8e//8a//8W//8S//8O//8K//8G//8C//4A//sA//kA//YA//MA//EA/+4A/+sA/+kA/+YA/+QA/+EA/94A/9wA/9kA/9YA/9QA/9EA/88A/8wA/8kA/8cA/8QA/8EA/78A/7wA/7oA/7cA/7QA/7IA/68A/6wA/6oA/6cA/6UA/6IA/58A/50A/5oA/5cA/5UA/5IA/5AA/40A/4oA/4gA/4UA/4MA/4AA/30A/3sA/3gA/3UA/3MA/3AA/24A/2sA/2gA/2YA/2MA/2AA/14A/1sA/1kA/1YA/1MA/1EA/04A/0sA/0kA/0YA/0QA/0EA/z4A/zwA/zkA/zYA/zQA/zEA/y8A/ywA/ykA/ycA/yQA/yEA/x8A/xwA/xoA/xcA/xQA/xIA/w8A/wwA/woA/wcA/wUA/wIA/gAA/AAA+QAA9gAA9AAA8QAA7gAA7AAA6QAA5wAA5AAA4QAA3wAA3AAA2QAA1wAA1AAA0gAAzwAAzAAAygAAxwAAxAAAwgAAvwAAvQAAugAAtwAAtQAAsgAArwAArQAAqgAAqAAApQAAogAAoAAAnQAAmgAAmAAAlQAAkwAAkAAAjQAAiwAAiAAAhQAAgwAAgAAAfgAAewAAeAAAdgAAcwAAcAAAbgAAawAAaQAAZgAAYwAAYQAAXgAAWwAAWQAAVgAAVAAAUQAATgAATAAASQAARgAARAAAQQAAPwAAPAAAOQAANwAANAAAMQAALwAALAAAKgAAJwAAJAAAIgAAHwAAHAAAGgAAFwAAFQAAEgAADwAADQAACgAA","Blues":"9/v/9vr+9fn+9Pn+8/j98/j98vf98ff98Pb87/b87/X87vX87fT77PT77PP76/P76vL66fL66PH66PH65/D55vD55e/55O/55O744+744u344e344ez34Oz33+v33uv33er23er23On22+n22uj12uj12ef12Of11+b01+b01uX01eX01OTz1OTz0+Pz0uPz0eLy0eLy0OHyz+HyzuDxzuDxzd/xzN/xy97wy97wyt3wyd3wyNzvyNzvx9vvxtvvxdruxNruw9nuwdntwNjtv9jsvtfsvNfru9brutbqudXqt9TqttTptdPptNPostLosdLnsNHnr9HmrdDmrNDmq8/lqs/lqM7kp87kps3jpc3jo8zjosviocvioMrhnsrhncngm8jgmsfgmMffl8bflcXfk8TeksPekMLej8HdjcDdi8Ddir/ciL7ch73chbzbg7vbgrrbgLnaf7jafbjZe7fZerbZeLXYd7TYdbPYc7LXcrHXcLHXb7DWba/Wa67Waq3VaazVZ6vUZqrUZarTY6nTYqjSYafSYKbRXqXRXaTQXKPQWqPPWaLPWKHOV6DOVZ/NVJ7NU53MUZzMUJvLT5vLTprKTJnKS5jJSpfJSJbIR5XIRpTHRZTHQ5PGQpLGQZHFQJDFP4/EPo7EPY3DPIzDO4vCOorBOYnBOIjAN4fANYW/NIS/M4O+MoK+MYG9MIC9L3+8Ln68LX27LHy7K3u6Knq5KXm5KHi4J3e4Jna3JXW3JHS2I3O2InK1IXG1IHC0H2+zHm6yHm2yHWyxHGuwG2qvGmmuGmiuGWetGGasF2WrF2SrFmOqFWKpFGGoE2CnE1+nEl6mEV2lEFykD1ujD1qjDlmiDVihDFegDFagC1WfClSeCVOdCFKcCFGcCFCaCE+ZCE6XCEyWCEuUCEqSCEmRCEiPCEeOCEaMCEWLCESJCEOICEKGCEGFCECDCD+CCD6ACD1+CDx9CDt7CDp6CDl4CDh3CDd1CDZ0CDVyCDRxCDNvCDJuCDFsCDBr","Blues_r":"CDBrCDFsCDJuCDNvCDRxCDVyCDZ0CDd1CDh3CDl4CDp6CDt7CDx9CD1+CD6ACD+CCECDCEGFCEKGCEOICESJCEWLCEaMCEeOCEiPCEmRCEqSCEuUCEyWCE6XCE+ZCFCaCFGcCFKcCVOdClSeC1WfDFagDFegDVihDlmiD1qjD1ujEFykEV2lEl6mE1+nE2CnFGGoFWKpFmOqF2SrF2WrGGasGWetGmiuGmmuG2qvHGuwHWyxHm2yHm6yH2+zIHC0IXG1InK1I3O2JHS2JXW3Jna3J3e4KHi4KXm5Knq5K3u6LHy7LX27Ln68L3+8MIC9MYG9MoK+M4O+NIS/NYW/N4fAOIjAOYnBOorBO4vCPIzDPY3DPo7EP4/EQJDFQZHFQpLGQ5PGRZTHRpTHR5XISJbISpfJS5jJTJnKTprKT5vLUJvLUZzMU53MVJ7NVZ/NV6DOWKHOWaLPWqPPXKPQXaTQXqXRYKbRYafSYqjSY6nTZarTZqrUZ6vUaazVaq3Va67Wba/Wb7DWcLHXcrHXc7LXdbPYd7TYeLXYerbZe7fZfbjZf7jagLnagrrbg7vbhbzbh73ciL7cir/ci8DdjcDdj8HdkMLeksPek8TelcXfl8bfmMffmsfgm8jgncngnsrhoMrhocviosvio8zjpczjps3jp87kqM7kqs/lq8/lrNDmrdDmr9HmsNHnsdLnstLotNPotdPpttTpt9TqudXqutbqu9brvNfrvtfsv9jswNjtwdntw9nuxNruxdruxtvvx9vvyNzvyNzvyd3wyt3wy97wy97wzN/xzd/xzuDxzuDxz+Hy0OHy0eLy0eLy0uPz0+Pz1OTz1OTz1eX01uX01+b01+b02Of12ef12uj12uj12+n23On23er23er23uv33+v34Oz34ez34e344u344+745O745O/55e/55vD55/D56PH66PH66fL66vL66/P77PP77PT77fT77vX87/X87/b88Pb88ff98vf98/j98/j99Pn+9fn+9vr+9/v/","bwr":"AAD/AgL/BAT/Bgb/CAj/Cgr/DAz/Dg7/EBD/EhL/FBT/Fhb/GBj/Ghr/HBz/Hh7/ICD/IiL/JCT/Jib/KCj/Kir/LCz/Li7/MDD/MjL/NDT/Njb/ODj/Ojr/PDz/Pj7/QED/QUH/RET/Rkb/SEj/SUn/TEz/Tk7/UFD/UVH/VFT/Vlb/WFj/WVn/XFz/Xl7/YGD/YWH/ZGT/Zmb/aGj/aWn/bGz/bm7/cHD/cXH/dHT/dnb/eHj/eXn/fHz/fn7/gID/goL/g4P/hob/iIj/ior/jIz/jo7/kJD/kpL/k5P/lpb/mJj/mpr/nJz/np7/oKD/oqL/o6P/pqb/qKj/qqr/rKz/rq7/sLD/srL/s7P/trb/uLj/urr/vLz/vr7/wMD/wsL/w8P/xsb/yMj/ysr/zMz/zs7/0ND/0tL/09P/1tb/2Nj/2tr/3Nz/3t7/4OD/4uL/4+P/5ub/6Oj/6ur/7Oz/7u7/8PD/8vL/8/P/9vb/+Pj/+vr//Pz//v7///7+//z8//r6//j4//b2//T0//Ly//Dw/+7u/+zs/+rq/+jo/+bm/+Tk/+Li/+Dg/97e/9zc/9ra/9jY/9bW/9PT/9LS/9DQ/87O/8zM/8rK/8jI/8bG/8PD/8LC/8DA/76+/7y8/7q6/7i4/7a2/7Oz/7Ky/7Cw/66u/6ys/6qq/6io/6am/6Oj/6Ki/6Cg/56e/5yc/5qa/5iY/5aW/5OT/5KS/5CQ/46O/4yM/4qK/4iI/4aG/4OD/4KC/4CA/35+/3x8/3l5/3h4/3Z2/3R0/3Fx/3Bw/25u/2xs/2lp/2ho/2Zm/2Rk/2Fh/2Bg/15e/1xc/1lZ/1hY/1ZW/1RU/1FR/1BQ/05O/0xM/0lJ/0hI/0ZG/0RE/0FB/0BA/z4+/zw8/zk5/zg4/zY2/zQ0/zEx/zAw/y4u/yws/ykp/ygo/yYm/yQk/yEh/yAg/x4e/xwc/xkZ/xgY/xYW/xQU/xER/xAQ/w4O/wwM/wkJ/wgI/wYG/wQE/wEB/wAA","bwr_r":"/wAA/wIC/wQE/wYG/wgI/woK/wwM/w4O/xAQ/xIS/xQU/xYW/xgY/xoa/xwc/x4e/yAg/yIi/yQk/yYm/ygo/yoq/yws/y4u/zAw/zIy/zQ0/zY2/zg4/zo6/zw8/z4+/0BA/0FB/0RE/0ZG/0hI/0lJ/0xM/05O/1BQ/1FR/1RU/1ZW/1hY/1lZ/1xc/15e/2Bg/2Fh/2Rk/2Zm/2ho/2lp/2xs/25u/3Bw/3Fx/3R0/3Z2/3h4/3l5/3x8/35+/4CA/4KC/4OD/4aG/4iI/4qK/4yM/46O/5CQ/5KS/5OT/5aW/5iY/5qa/5yc/56e/6Cg/6Ki/6Oj/6am/6io/6qq/6ys/66u/7Cw/7Ky/7Oz/7a2/7i4/7q6/7y8/76+/8DA/8LC/8PD/8bG/8jI/8rK/8zM/87O/9DQ/9LS/9PT/9bW/9jY/9ra/9zc/97e/+Dg/+Li/+Pj/+bm/+jo/+rq/+zs/+7u//Dw//Ly//Pz//b2//j4//r6//z8//7+/v7//Pz/+vr/+Pj/9vb/9PT/8vL/8PD/7u7/7Oz/6ur/6Oj/5ub/5OT/4uL/4OD/3t7/3Nz/2tr/2Nj/1tb/09P/0tL/0ND/zs7/zMz/ysr/yMj/xsb/w8P/wsL/wMD/vr7/vLz/urr/uLj/trb/s7P/srL/sLD/rq7/rKz/qqr/qKj/pqb/o6P/oqL/oKD/np7/nJz/mpr/mJj/lpb/k5P/kpL/kJD/jo7/jIz/ior/iIj/hob/g4P/goL/gID/fn7/fHz/eXn/eHj/dnb/dHT/cXH/cHD/bm7/bGz/aWn/aGj/Zmb/ZGT/YWH/YGD/Xl7/XFz/WVn/WFj/Vlb/VFT/UVH/UFD/Tk7/TEz/SUn/SEj/Rkb/RET/QUH/QED/Pj7/PDz/OTn/ODj/Njb/NDT/MTH/MDD/Li7/LCz/KSn/KCj/Jib/JCT/ISH/ICD/Hh7/HBz/GRn/GBj/Fhb/FBT/ERH/EBD/Dg7/DAz/CQn/CAj/Bgb/BAT/AQH/AAD/","coolwarm":"OkzAO03BPE/DPlHEP1PGQFTHQVbJQljKQ1rMRVvNRl3PR1/QSGDRSWLTS2TUTGbWTWfXTmnYUGvaUWzbUm7cU3DdVXHeVnPgV3XhWHbiWnjjW3nkXHvlXX3mX37nYIDoYYLqY4PqZIXrZYbsZ4jtaInuaYvva43wbI7xbZDxb5HycJPzcZT0c5X0dJf1dZj2d5r2eJv3ep34e574fKD5fqH5f6L6gKT6gqX7g6b7haj7hqn8h6r8iaz8iq39i679ja/9jrH9kLL+kbP+krT+lLX+lbf+l7j+mLn+mbr+m7v+nLz+nb3+n77+oL/+osD+o8H+pML+psP9p8T9qMX9qsb9q8f8rMj8rsn8r8r7sMv7ssv7s8z6tM36ts75t8/5uM/4udD4u9H3vNH2vdL2vtP1wNP1wdT0wtTzw9XyxdXyxtbxx9bwyNfvydfuytjuzNjtzdnsztnrz9nq0Nrp0dro0trn09vm1dvl1tvk19vi2Nvh2dzg2tzf29ze3Nzd3dzb3tva39vZ4NrX4drW4tnU49nT5NjR5djQ5tfP59bN59bM6NXK6dTJ6tPH69PG7NLE7NHD7dDB7c/A7s++786878278My58cu48cq28sm18siz8sey88aw88Wv9MSt9MOr9MKq9cGo9cCn9b+l9r2k9ryi9rug9rqf9rmd9rec9raa97WY97OX97KV97GU97CS966R962P9quN9qqM9qmK9qeJ9qaH9qSG9qOE9aGC9aCB9Z5/9J1+9Jt89Jp785h585Z485V28pN18pFz8ZBy8Y5w8I1v8Itt74ls7odq7oZp7YRn7IJm7IBk639j6n1h6ntg6Xle6Hdd53Vc5nRa5nJZ5XBX5G5W42xU4mpT4WhS4GZQ32RP3mJO3WBM3F5L21xK2lpI2VhH2FZG11RE1lJD1E9C001A0ks/0Uk+z0Y9zkQ8zUI6zD85yj04yTs3yDg1xjU0xTIzxDAywi0xwSowvyguviMtvB8suxoruRYquBEptg0otQgnswMm","coolwarm_r":"swMmtQgntg0ouBEpuRYquxorvB8sviMtvyguwSowwi0xxDAyxTIzxjU0yDg1yTs3yj04zD85zUI6zkQ8z0Y90Uk+0ks/001A1E9C1lJD11RE2FZG2VhH2lpI21xK3F5L3WBM3mJO32RP4GZQ4WhS4mpT42xU5G5W5XBX5nJZ5nRa53Vc6Hdd6Xle6ntg6n1h639j7IBk7IJm7YRn7oZp7odq74ls8Itt8I1v8Y5w8ZBy8pFz8pN185V285Z485h59Jp79Jt89J1+9Z5/9aCB9aGC9qOE9qSG9qaH9qeJ9qmK9qqM9quN962P966R97CS97GU97KV97OX97WY9raa9rec9rmd9rqf9rug9ryi9r2k9b+l9cCn9cGo9MKq9MOr9MSt88Wv88aw8sey8siz8sm18cq28cu48My5782778687s++7c/A7dDB7NHD7NLE69PG6tPH6dTJ6NXK59bM59bN5tfP5djQ5NjR49nT4tnU4drW4NrX39vZ3tva3dzb3Nzd29ze2tzf2dzg2Nvh19vi1tvk1dvl09vm0trn0dro0Nrpz9nqztnrzdnszNjtytjuydfuyNfvx9bwxtbxxdXyw9XywtTzwdT0wNP1vtP1vdL2vNH2u9H3udD4uM/4t8/5ts75tM36s8z6ssv7sMv7r8r7rsn8rMj8q8f8qsb9qMX9p8T9psP9pML+o8H+osD+oL/+n77+nb3+nLz+m7v+mbr+mLn+l7j+lbf+lLX+krT+kbP+kLL+jrH9ja/9i679iq39iaz8h6r8hqn8haj7g6b7gqX7gKT6f6L6fqH5fKD5e574ep34eJv3d5r2dZj2dJf1c5X0cZT0cJPzb5HybZDxbI7xa43waYvvaInuZ4jtZYbsZIXrY4PqYYLqYIDoX37nXX3mXHvlW3nkWnjjWHbiV3XhVnPgVXHeU3DdUm7cUWzbUGvaTmnYTWfXTGbWS2TUSWLTSGDRR1/QRl3PRVvNQ1rMQljKQVbJQFTHP1PGPlHEPE/DO03BOkzA","seismic":"AABMAABPAABSAABUAABXAABaAABdAABgAABiAABlAABoAABrAABuAABwAABzAAB2AAB5AAB8AAB+AACBAACEAACHAACKAACMAACPAACSAACVAACYAACaAACdAACgAACjAACmAACoAACrAACuAACxAAC0AAC2AAC5AAC8AAC/AADCAADEAADHAADKAADNAADQAADSAADVAADYAADbAADeAADgAADjAADmAADpAADsAADuAADxAAD0AAD3AAD6AAD8AQH/BQX/CAj/DQ3/ERH/FRX/GRn/HR3/ISH/JSX/KCj/LS3/MTH/NTX/OTn/PT3/QUH/RUX/SEj/TU3/UVH/VVX/WVn/XV3/YWH/ZWX/aGj/bW3/cXH/dXX/eXn/fX3/gYH/hYX/iIj/jY3/kZH/lZX/mZn/nZ3/oaH/paX/qKj/ra3/sbH/tbX/ubn/vb3/wcH/xcX/yMj/zc3/0dH/1dX/2dn/3d3/4eH/5eX/6Oj/7e3/8fH/9fX/+fn//f3///39//n5//X1//Hx/+3t/+np/+Xl/+Hh/93d/9nZ/9XV/9HR/83N/8nJ/8XF/8HB/729/7m5/7S0/7Gx/62t/6mp/6Sk/6Gh/52d/5mZ/5SU/5GR/42N/4mJ/4SE/4GB/319/3l5/3V1/3Fx/21t/2lp/2Vl/2Fh/11d/1lZ/1VV/1FR/01N/0lJ/0VF/0FB/z09/zg4/zU1/zAw/y0t/ygo/yUl/yAg/x0d/xgY/xUV/xAQ/w0N/wgI/wUF/wAA/QAA+wAA+QAA9wAA9QAA8wAA8QAA7wAA7QAA6wAA6QAA5wAA5QAA4wAA4QAA3wAA3QAA2wAA2QAA1wAA1QAA0wAA0QAAzwAAzQAAywAAyQAAxwAAxQAAwwAAwQAAvwAAvQAAuwAAuQAAtwAAtQAAswAAsQAArwAArQAAqwAAqQAApwAApQAAowAAoQAAnwAAnQAAmwAAmQAAlwAAlQAAkwAAkQAAjwAAjQAAiwAAiQAAhwAAhQAAgwAAgQAAfwAA","seismic_r":"fwAAgQAAgwAAhQAAhwAAiQAAiwAAjQAAjwAAkQAAkwAAlQAAlwAAmQAAmwAAnQAAnwAAoQAAowAApQAApwAAqQAAqwAArQAArwAAsQAAswAAtQAAtwAAuQAAuwAAvQAAvwAAwQAAwwAAxQAAxwAAyQAAywAAzQAAzwAA0QAA0wAA1QAA1wAA2QAA2wAA3QAA3wAA4QAA4wAA5QAA5wAA6QAA6wAA7QAA7wAA8QAA8wAA9QAA9wAA+QAA+wAA/QAA/wEB/wUF/wgI/w0N/xER/xUV/xkZ/x0d/yEh/yUl/ygo/y0t/zEx/zU1/zk5/z09/0FB/0VF/0hI/01N/1FR/1VV/1lZ/11d/2Fh/2Vl/2ho/21t/3Fx/3V1/3l5/319/4GB/4WF/4iI/42N/5GR/5WV/5mZ/52d/6Gh/6Wl/6io/62t/7Gx/7W1/7m5/729/8HB/8XF/8jI/83N/9HR/9XV/9nZ/93d/+Hh/+Xl/+jo/+3t//Hx//X1//n5//39/f3/+fn/9fX/8fH/7e3/6en/5eX/4eH/3d3/2dn/1dX/0dH/zc3/ycn/xcX/wcH/vb3/ubn/tLT/sbH/ra3/qan/pKT/oaH/nZ3/mZn/lJT/kZH/jY3/iYn/hIT/gYH/fX3/eXn/dXX/cXH/bW3/aWn/ZWX/YWH/XV3/WVn/VVX/UVH/TU3/SUn/RUX/QUH/PT3/ODj/NTX/MDD/LS3/KCj/JSX/ICD/HR3/GBj/FRX/EBD/DQ3/CAj/BQX/AAD/AAD8AAD6AAD3AAD0AADxAADuAADsAADpAADmAADjAADgAADeAADbAADYAADVAADSAADQAADNAADKAADHAADEAADCAAC/AAC8AAC5AAC2AAC0AACxAACuAACrAACoAACmAACjAACgAACdAACaAACYAACVAACSAACPAACMAACKAACHAACEAACBAAB+AAB8AAB5AAB2AABzAABwAABuAABrAABoAABlAABiAABgAABdAABaAABXAABUAABSAABPAABM","RdBu":"ZwAfaQAfbAEfbwIgcgMgdQQheAUhewYifgcigQgjhAkjhwokigskjQwlkA0lkw4mlg8mmRAnmxAnnhEnoRIopBMopxQpqhUprRYqsBcqshkrtBwttR8utiEvuCQxuScyuyozvC00vjA2vzI3wDU4wjg6wzs7xT48xkA+x0M/yUZByklCzExDzU9EzlFG0FRH0VdJ01pK1F1L1mBN12JP2GVR2WhT2mpV221X3XBZ3nJb33Vd4Hhf4Xth4n1j5IBl5YNo5oVq54hs6Itu6o1w65By7JN07ZZ27ph475t68Z588qB+86OA9KaD9KiG9KqI9ayL9a6O9bCQ9rKT9rSW97aY97mb97ue+L2h+L+j+MGm+cOp+cWr+ceu+sqx+sy0+s62+9C5+9K8+9S+/NbB/NjE/dvH/NzI/N3K/N7M/N/O++DQ++HS++LU++PW+uTX+uXZ+ufb+ujd+enf+erh+evj+ezl+e3n+O7o+O/q+PDs+PLu9/Pw9/Ty9/X09/b29vb29PX28/X28fT28PP17vP17fL16/H06vH06PD05+/05e7z5O7z4u3z4ezz3+zy3uvy3Ory2+nx2enx2Ojx1ufx1efw0+bw0uXw0eXwzuPvzOLuyeHtx9/txN7swt3rv9zrvdrqutnpuNjotdfos9XnsNTmrtPmq9LlqdDkp8/kpM7jos3in8vhncrhmsngmMjflcbfk8XekMTdjcLcisDbh77ahLzZgLrYfbjXerbWd7TVdLLTcbDSbq7Ra6zQaKrPZajOYabNXqTMW6LLWKDKVZ7JUpzIT5rHTJjGSZbFRpTEQ5PDQZHCQI/BP43APYu/PIq+O4i9OYa8OIS7N4O6NYG5NH+5M324MXy3MHq2L3i1LXa0LHWzK3OyKXGxKG+wJ22wJWyvJGquI2itIWasIGSqH2KnHmCkHV6hHFyeGlqbGViYGFaVF1STFlGQFU+NFE2KE0uHEkmEEUeBD0V+DkN7DUB4DD51CzxyCjpvCThsCDZpBzRmBjJjBTBh","RdBu_r":"BTBhBjJjBzRmCDZpCThsCjpvCzxyDD51DUB4DkN7D0V+EUeBEkmEE0uHFE2KFU+NFlGQF1STGFaVGViYGlqbHFyeHV6hHmCkH2KnIGSqIWasI2itJGquJWyvJ22wKG+wKXGxK3OyLHWzLXa0L3i1MHq2MXy3M324NH+5NYG5N4O6OIS7OYa8O4i9PIq+PYu/P43AQI/BQZHCQ5PDRpTESZbFTJjGT5rHUpzIVZ7JWKDKW6LLXqTMYabNZajOaKrPa6zQbq7RcbDSdLLTd7TVerbWfbjXgLrYhLzZh77aisDbjcLckMTdk8XelcbfmMjfmsngncrhn8vhos3ipM7jp8/kqdDkq9LlrtPmsNTms9XntdfouNjoutnpvdrqv9zrwt3rxN7sx9/tyeHtzOLuzuPv0eXw0uXw0+bw1efw1ufx2Ojx2enx2+nx3Ory3uvy3+zy4ezz4u3z5O7z5e7z5+/06PD06vH06/H07fL17vP18PP18fT28/X29PX29vb29/b29/X09/Ty9/Pw+PLu+PDs+O/q+O7o+e3n+ezl+evj+erh+enf+ujd+ufb+uXZ+uTX++PW++LU++HS++DQ/N/O/N7M/N3K/NzI/dvH/NjE/NbB+9S++9K8+9C5+s62+sy0+sqx+ceu+cWr+cOp+MGm+L+j+L2h97ue97mb97eZ9rSW9rKT9bCQ9a6O9ayL9KqI9KiG9KaD86OA8qB+8Z5875t67ph47ZZ27JN065By6o5w6Itu54hs5oVq5YNo5IBl4n1j4Xth4Hhf33Vd3nJb3XBZ221X2mpV2WhT2GVR12JP1mBN1F1L01pK0VdJ0FRHzlFGzU9FzExDyklCyUZBx0M/xkA+xT48wzs7wjg6wDU4vzI3vjA2vC00uyozuScyuCQxtiEvtR8utBwtshkrsBcqrRYqqhUppxQppBMooRIonhEnmxAnmRAnlg8mkw4mkA0ljQwligskhwokhAkjgQgjfgciewYieAUhdQQhcgMgbwIgbAEfaQAfZwAf","RdYlBu":"pQAmpgEmqAMmqgUmrAcmrgkmsAsmsg0mtA8mthAmuBImuhQmvBYmvhgmwBomwhwmxB4mxiAmyCEmyiMmzCUmzicm0Ckm0ism1C0m1i8m1zEn2DMo2TUp2jgq3Dor3T0t3j8u30Ev4EQw4UYx4kky5Esz5U005lA151I26FU46Vc56lk67Fw77V487mE972M+8GU/8WhA8mpB9G1D9G9E9HJF9XRG9XdH9XlI9nxK9n5L9oFM94NN94ZO94lP+ItR+I5S+JBT+ZNU+ZVV+phW+ppY+p1Z+59a+6Jb+6Vc/Kde/Kpf/Kxg/a5h/bBj/bJl/bRn/bZp/bhr/bps/bxu/b5w/cBy/cJ0/cR2/cZ4/ch5/cp7/cx9/c5//dCB/dKD/dSE/daG/diI/dqK/dyM/d6O/uCQ/uGR/uKT/uOV/uSX/uaZ/ueb/uic/ume/uqg/uyi/u2k/u6m/u+n/vGp/vKr/vOt/vSv/vWx/vez/vi0/vm2/vq4/vu6/v28/v6+/v7A/f7C+/3E+v3G+fzJ+PzL9/vN9fvP9PvS8/rU8vrW8fnY7/na7vjd7fjf7Pfh6vfj6fbm6Pbo5/Xq5vXs5PTv4/Tx4vPz4fP14PP33fH32/D22e/21+711e310+z00evzz+rzzenyy+jyyefxx+bwxOXwwuTvwOPvvuLuvOHuuuDtuN/stt7stN3rstzrsNvqrtrprNnpqdjop9bnpdTmo9LlodHkn8/jnM3imszhmMrhlsjglMbfksXekMPdjcHci7/bib7ah7zZhbrYg7nXgLfWfrXVfLPUerLTeLDSdq7RdK3RcqrPcKjObqbNbKTMaqLLaJ/KZ53JZZvHY5nGYZfFX5TEXZLDXJDCWo7BWIy/Vom+VIe9UoW8UIO7T4G6TX65S3y3SXq2R3i1RXa0RHOzQ3GyQ26wQmyvQWmuQGetP2SsP2KqPmCpPV2oPFunO1imO1akOlOjOVGiOE6hOEyfN0meNkedNUScNEKbND+ZMz2YMjqXMTiWMTaV","RdYlBu_r":"MTaVMTiWMjqXMz2YND+ZNEKbNUScNkedN0meOEyfOE6hOVGiOlOjO1akO1imPFunPV2oPmCpP2KqP2SsQGetQWmuQmyvQ26wQ3GyRHOzRXa0R3i1SXq2S3y3TX65T4G6UIO7UoW8VIe9Vom+WIy/Wo7BXJDCXZLDX5TEYZfFY5nGZZvHZ53JaJ/KaqLLbKTMbqbNcKjOcqrPdK3Rdq7ReLDSerLTfLPUfrXVgLfWg7nXhbrYh7zZib7ai7/bjcHckMPdksXelMbflsjgmMrhmszhnM3in8/jodHko9LlpdTmp9bnqdjorNnprtrpsNvqstzrtN3rtt7suN/suuDtvOHuvuLuwOPvwuTvxOXwx+bwyefxy+jyzenyz+rz0evz0+z01e311+712e/22/D23fH34PP34fP14vPz4/Tx5PTv5vXs5/Xq6Pbo6fbm6vfj7Pfh7fjf7vjd7/na8fnY8vrW8/rU9PvS9fvP9/vN+PzL+fzJ+v3G+/3E/f7C/v7A/v6+/v28/vu6/vq4/vm2/vi0/vez/vWx/vSv/vOt/vKr/vGp/u+n/u6m/u2k/uyi/uqg/ume/uic/ueb/uaZ/uSX/uOV/uKT/uGR/uCQ/d6O/dyM/dqK/diI/daG/dSE/dKD/dCB/c5//cx9/cp7/ch5/cZ4/cR2/cJ0/cBy/b5w/bxu/bps/bhr/bZp/bRn/bJl/bBj/a5h/Kxg/Kpf/Kde+6Vc+6Jb+59a+p1Z+ppY+phX+ZVV+ZNU+JBT+I5S+ItR94lP94ZO94NN9oFM9n5L9nxK9XlI9XdH9XRG9HJF9G9E9G1D8mpB8WhA8GU/72M+7mE97V487Fw76lk66Vc56FU451I25lA15U005Esz4kky4UYx4EQw30Ev3j8u3T0t3Dor2jgq2TUp2DMo1zEn1i8m1C0m0ism0CkmzicmzCUmyiMmyCEmxiAmxB4mwhwmwBomvhgmvBYmuhQmuBImthAmtA8msg0msAsmrgkmrAcmqgUmqAMmpgEmpQAm","viridis":"RAFURAJVRANXRQVYRQZaRQhbRglcRgteRgxfRg5hRw9iRxFjRxJlRxRmRxVnRxZpRxhqSBlrSBpsSBxuSB1vSB5wSCBxSCFySCJzSCN0RyV1RyZ2Ryd3Ryh4Ryp5Ryt6Ryx7Ri18Ri98RjB9RjF+RTJ/RTR/RTWARTaBRDeBRDmCQzqDQzuDQzyEQj2EQj6FQkCFQUGGQUKGQEOHQESHP0WHP0eIPkiIPkmJPUqJPUuJPUyJPE2KPE6KO1CKO1GKOlKLOlOLOVSLOVWLOFaLOFeMN1iMN1mMNlqMNluMNVyMNV2MNF6NNF+NM2CNM2GNMmKNMmONMWSNMWWNMWaNMGeNMGiNL2mNL2qNLmuOLmyOLm2OLW6OLW+OLHCOLHGOLHKOK3OOK3SOKnWOKnaOKneOKXiOKXmOKHqOKHqOKHuOJ3yOJ32OJ36OJn+OJoCOJoGOJYKOJYONJISNJIWNJIaNI4eNI4iNI4mNIomNIoqNIouNIYyNIY2MIY6MII+MIJCMIJGMH5KMH5OLH5SLH5WLH5aLHpeKHpiKHpmKHpmKHpqJHpuJHpyJHp2IHp6IHp+IHqCHH6GHH6KGH6OGIKSFIKWFIaaFIaeEIqeEI6iDI6mCJKqCJauBJqyBJ62AKK5/Ka9/KrB+K7F9LLF9LrJ8L7N7MLR6MrV6M7Z5Nbd4Nrh3OLl2Obl2O7p1Pbt0PrxzQL1yQr5xRL5wRb9vR8BuScFtS8JsTcJrT8NpUcRoU8VnVcZmV8ZlWcdkW8hiXslhYMlgYspfZMtdZ8xcacxba81Zbc5YcM5Wcs9VdNBUd9BSedFRfNJPftJOgdNMg9NLhtRJiNVHi9VGjdZEkNZDktdBldc/l9g+mtg8ndk6n9k4oto3pdo1p9szqtsyrdwwr9wust0std0rt90put4nvd4mv98kwt8ixd8hx+AfyuAezeAdz+Ec0uEb1OEa1+IZ2uIY3OIY3+MY4eMY5OMY5+QZ6eQZ7OQa7uUb8eUc8+Ue9uYf+OYh+uYi/eck","plasma":"DAeGEAeHEwaJFQaKGAaLGwaMHQaNHwWOIQWPIwWQJQWRJwWSKQWTKwWULQSULwSVMQSWMwSXNASYNgSYOASZOgSaOwOaPQObPwOcQAOcQgOdRAOeRQOeRwKfSQKfSgKgTAKhTgKhTwKiUQGiUgGjVAGjVgGjVwGkWQGkWgClXAClXgClXwCmYQCmYgCmZACnZQCnZwCnaACnagCnbACobQCobwCocACocgCocwCodQCodgGoeAGoeQGoewKofAKnfgOnfwOngQSnggSnhAWmhQamhgemiAeliQiliwmkjAqkjgykjw2jkA6jkg+ikxChlRGhlhKglxOgmRSfmhWemxeenRidnhmcnxqboBubohyaox2ZpB6YpR+XpyGXqCKWqSOVqiSUrCWTrSaSrieRryiQsCqPsSuPsiyOtC2NtS6Mti+LtzCKuDKJuTOIujSHuzWGvDaFvTeEvjiDvzmCwDuBwTyAwj2Awz5/xD9+xUB9xkF8x0J7yER6yUV5ykZ4y0d3zEh2zUl1zkp1z0t00E1z0U5y0U9x0lBw01Fv1FJu1VNt1lVt11Zs11dr2Fhq2Vlp2lpo21tn3F1m3F5m3V9l3mBk32Fj32Ji4GRh4WVg4mZg42df42he5Gpd5Wtc5Wxb5m1a525a6HBZ6HFY6XJX6nNW6nRV63ZU7HdU7HhT7XlS7XtR7nxQ731P735O8IBN8IFN8YJM8oRL8oVK84ZJ84dI9IlH9IpH9YtG9Y1F9o5E9o9D9pFC95JB95NB+JVA+JY/+Jg++Zk9+Zo8+pw7+p06+p86+qA5+6I4+6M3+6Q2/KY1/Kc1/Kk0/Koz/Kwy/K0x/a8x/bAw/bIv/bMu/bUt/bYt/bgs/bkr/bsr/bwq/b4p/cAp/cEo/cMo/cQn/cYm/Mcm/Mkm/Msl/Mwl/M4l+9Ak+9Ek+9Mk+tUk+tYk+tgk+dkk+dsk+N0k+N8k9+Ak9+Il9uQl9uUl9ecm9ekm9Oom8+wm8+4m8vAm8vEm8fMm8PUl8PYj7/gh","inferno":"AAADAAAEAAAGAQAHAQEJAQELAgEOAgIQAwISBAMUBAMWBQQYBgQbBwUdCAYfCQYhCgcjCwcmDQgoDggqDwktEAkvEgoyEwo0FAs2Fgs5Fws7GQs+GgtAHAxDHQxFHwxHIAxKIgtMJAtOJgtQJwtSKQtUKwpWLQpYLgpaMApcMgldNAlfNQlgNwlhOQliOwlkPAllPglmQAlmQQlnQwpoRQppRgppSAtqSgtqSwxrTQxrTw1sUA1sUg5sUw5tVQ9tVw9tWBBtWhFtWxFuXRJuXxJuYBNuYhRuYxRuZRVuZhVuaBZuahduaxdubRhubhhucBluchltcxptdRttdhtteBxtehxtex1sfR1sfh5sgB9rgR9rgyBrhSBqhiFqiCFqiSJpiyJpjSNpjiRokCRokSVnkyVnlSZmliZmmCdlmShkmyhknCljniljoCpioSthoythpCxgpixfpy1fqS5eqy5drC9crjBbrzFbsTFasjJZtDNYtTNXtzRWuDVWujZVuzdUvTdTvjhSvzlRwTpQwjtPxDxOxT1Nxz5MyD5LyT9Ky0BJzEFIzUJHz0RG0EVE0UZD0kdC1EhB1UlA1ko/10s+2U092k4720863FA53VI43lM331Q24FY04lcz41gy5Fox5Vsw5lwu5l4t518s6GEr6WIq6mQo62Un7Gcm7Wgl7Woj7mwi720h8G8f8HAe8XId8nQc8nUa83cZ83kY9HoW9XwV9X4U9oAS9oER94MQ94UO+IcN+IgM+IoL+YwJ+Y4I+ZAI+pEH+pMG+pUG+pcG+5kG+5sG+50G+54H+6AH+6II+6QK+6YL+6gN+6oO+6wQ+64S+7AU+7EW+7MY+7Ua+7cc+7ke+rsh+r0j+r8l+sEo+cMq+cUs+ccv+Mkx+Ms0+M03988699E89tM/9tVC9ddF9dlI9NtL9NxP895S8+BW8+JZ8uRd8uZg8ehk8elo8ets8e1w8e508fB58fJ98vOB8vSF8/aJ9PeN9fiR9vqV9/uZ+fyd+v2g/P6k","magma":"AAADAAAEAAAGAQAHAQEJAQELAgINAgIPAwMRBAMTBAQVBQQXBgUZBwUbCAYdCQcfCgciCwgkDAkmDQooDgoqDwssEAwvEQwxEg0zFA01FQ44Fg46Fw88GA8/GhBBGxBEHBBGHhBJHxFLIBFNIhFQIxFSJRFVJhFXKBFZKhFcKxFeLRBgLxBiMBBlMhBnNBBoNQ9qNw9sOQ9uOw9vPA9xPg9yQA9zQg90Qw91RQ92Rw93SBB4ShB5SxB5TRF6TxF7UBJ7UhJ8UxN8VRN9VxR9WBV+WhV+WxZ+XRd+Xhd/YBh/YRh/Yxl/ZRqAZhqAaBuAaRyAaxyAbB2Abh6Bbx6BcR+Bcx+BdCCBdiGBdyGBeSKBeiKBfCOBfiSBfySBgSWBgiWBhCaBhSaBhyeBiSiBiiiBjCmAjSmAjyqAkSqAkiuAlCuAlSyAlyx/mS1/mi1/nC5/ni5+ny9+oS9+ozB+pDB9pjF9pzF9qTJ8qzN8rDN7rjR7sDR7sTV6szV6tTZ5tjZ5uDd4uTd4uzh3vTl3vjl2wDp1wjp1wzt0xTx0xjxzyD1yyj5yyz5xzT9wzkBw0EFv0UJu00Jt1ENt1kRs10Vr2UZq2kdp3Ehp3Ulo3kpn4Etm4Uxm4k1l5E5k5VBj5lFi51Ji6FRh6lVg61Zg7Fhf7Vlf7lte7l1d715d8GBd8WFc8mNc82Vc82db9Ghb9Wpb9Wxb9m5b9nBb93Fb93Nc+HVc+Hdc+Xlc+Xtd+X1d+n9e+oBe+oJf+4Rg+4Zg+4hh+4pi/Ixj/I5j/JBk/JJl/JNm/ZVn/Zdo/Zlp/Ztq/Z1r/Z9s/aFu/aJv/aRw/qZx/qhz/qp0/qx1/q52/q94/rF5/rN7/rV8/rd9/rl//ruA/ryC/r6D/sCF/sKG/sSI/saJ/seL/smN/suO/c2Q/c+S/dGT/dKV/dSX/daY/dia/dqc/dyd/d2f/d+h/eGj/OOl/OWm/Oao/Oiq/Oqs/Oyu/O6w/PCx/PGz/PO1/PW3+/e5+/m7+/q9+/y/","twilight":"4dji4Nni39nh3tng3dng29jf2dje2Nfd1tbc1Nbb0tXaz9TZzdLYytHXx9DWxc/Uws3Tv8zSvMrRucnQtsfPs8bOsMTNrcPMqsHLp8DKpL7KobzJnrvIm7nImLfHlrXGk7TGkrPGjrDFi67FiazEiKvEhKnDgqfDgKXDf6TCfKHCep/CeJ3Bd5zBdJrBc5jAcZbAcJXAbpK/bZC/a46/a42/aYm+aIe+Z4W9ZoS9ZYG9ZH+8ZH28Y3y7Yni7Yna6YXS6YXK5YXG5YG24YGu3X2m2X2e2X2S1X2K0X2CzX16zXluxXlmwXlavXlSuXlGtXk+sXk2qXkuqXUinXUWmXUOkXUCjXT6hXDyfXDmdXDicWzSZWzKXWjCVWi2SWSuQWSmNWCeLVyWJViKFVSGCVB9/Ux18Uht4UBp1TxlyThhwTBZrShVnSRVkRxRgRRNdRBJaQhJXQRJVPhFRPRFOOxFLOhBIOBBGNxBDNhBBNRBAMxE9MhE7MhE6MBI4LxM3LxM2MRI2MhI3MxE3NBE3NhE4NxE5ORE5OxE6PRE7PxE8QRE9QxI+RRI/RxJAShNBTBNCTxRDURREVBVFVRVGWRZHXBZIXhdJYRhKYxhLZhlMaRpMaxpNbhtOcRxOcx1Odh5PeB9PeyBPfSFQfyJQgiRQhCVQhydQiShQiypQjSxQkC1Qki9PlDFPljJPmDRPmjZPmzhPnTpPnzxPoD1PokBPpEJPpkRPp0ZPqUlQqktQrE1QrU9Qr1FRsFRRslZSs1hStFpTtV1Ttl9Ut2BUuWRWumZXu2hXvGtZvW1avnBbv3JcwHRdwHdfwXlgwnxiw35kw4FmxINoxYZqxYdrxotux41wx49yyJJ1yJR4yZd6yZl9ypyAyp6Dy6GFzKOJzKWMzaiPzaqSzqyVzq6Xz7Gc0LOf0baj0rim07qp07yt1L6w1cC01sK318S72Ma+2cjB2srE28zI287L3M7M3dHQ3tLT3tPV39XX39bZ4Nbb4Nfd4dje4djf4djh4djh","twilight_shifted":"LxM3MBI4MhE6MhE7MxE9NBA/NhBBNxBDOBBGOhBIOxFLPRFOPhFRQBFUQhJXRBJaRRNdRxRgSRVkShVnTBZrTRduTxlyUBp1Uht4Ux18VB9/VSGCViKFVySIWCeLWSmNWSuQWiyRWjCVWzKXWzSZXDWaXDmdXDyfXT6hXT+iXUOkXUWmXUinXUmoXk2qXk+sXlGtXlOtXlavXlmwXluxXlyyX2CzX2K0X2S1X2W1X2m2YGu3YG24YG64YXK5YXS6Yna6Yni7Y3q7ZH28ZH+8ZYG9ZoO9Z4W9aIe+aYm+aoq+a46/bZC/bpK/b5TAcZbAc5jAdJrBdZrBeJ3Bep/CfKHCfqPCgKXDgqfDhKnDharEiazEi67FjrDFkLLFk7TGlrXGmLfHmrjHnrvIobzJpL7Kp8DKqsHLrcPMsMTNscXNtsfPucnQvMrRv8zSws3Txc/Ux9DWydHWzdLYz9TZ0tXa1Nbb1tbc2Nfd2dje2tje3dng3tng39nh4Nni4dji4djh4djf4dje4Nfd4Nfc39bZ39XX3tPV3tLT3dHQ3M/N287L28zI2srE2cjB2Ma+18S71sK31cC01L6w1L2v07qp0rim0baj0LOfz7Gcz6+ZzqyVzaqSzaiPzKWMzKOJy6GFyp6DypyAyZl9yZh7yJR4yJJ1x49yx41wxotuxYhsxYZqxINow4Fmw35kwnxiwXlgwHdfwHRdv3JcvnFbvW1avGtZu2hXumZXuWRWuGFVtl9UtV1TtFpTs1hSslZSsFRRr1FRrU9QrE1Qq0xQqUlQp0ZPpkRPpEJPokBPoT5PnzxPnTpPmzhPmjZPmDRPljJPlDFPki9PkC1QjyxQiypQiShQhydQhCVQgiRQgCNQfSFQeyBPeB9Pdh5Pcx1OcRxObhtOaxpNaRpMZxlMYxhLYRhKXhdJXBZIWRZHVhVGVBVFURRETxRDTBNCShNBRxJARRI/QxI+QRE9QBE8PRE7OxE6ORE5NxE5NhE4NRE4MxE3MhI3MRI2LxM2LxQ2","turbo":"MBI7MRVCMhhKNBtRNR5YNiFfNyNlOCZsOSlyOix5Oy9/PDKFPDWLPTeRPjqWPz2cQEChQEOmQUWrQUiwQku1Q066Q1C+Q1PCRFbHRFjLRVvORV7SRWDWRWPZRmbdRmjgRmvjRm3mRnDoRnPrRnXtRnjwRnryRn30Rn/2RoL4RYT5RYf7RYn8RIz9Q479QpH+QZP+QJb+P5j+Ppv+PJ39O6D8OaL8OKX7Nqj5NKr4M6z2Ma/1L7HzLbTxK7bvKrntKLvrJr3pJcDmI8LkIcThIMbfHsncHcvaHM3XG8/UGtHSGdPPGNXMGNfKF9nHF9rEF9zCF96/GOC9GOG6GeO4GuS2G+W0HeexHuivIOmsIuupJOymJ+2jKe6gLO+dL/CaMvGXNfOUOPSRO/SNP/WKQvaHRveDSviATfl8Ufl5Vfp2WftyXftvYfxsZfxoaf1lbf1icf1fdP5ceP5ZfP5WgP5ThP5Qh/5Ni/5Ljv5Ikv5Glf5EmP5Cm/1Anv0+ofw9pPw7pvs6qfs5rPo3rvk3sfg2s/g1tvc1ufU0u/Q0vvM0wPIzw/Ezxe8zyO4zyu0zzes0z+o00eg01Oc11uU12OM12uI23eA239424dw349o35dg459c46NU46tM57NE57c8578058Ms68sg688Y69MQ69sI698A5+L45+bw5+bo4+rc3+7U3+7M2/LA1/K40/asz/aky/aYx/aMw/qEv/p4u/pst/pgs/ZUr/ZIp/Y8o/Ywn/Ikm/IYk+4Mj+4Ai+n0g+nof+Xce+HQc93Eb924a9msY9WgX9GUW82MV8mAU8V0T71oR7lgQ7VUP7FIO6lAN6U0N6EsM5kkL5UYK40QK4kIJ4EAI3j4I3TwH2zoH2TgG1zYG1jQF1DIF0jAF0C8Ezi0EyysDySkDxygDxSYCwyQCwCMCviECux8BuR4BthwBtBsBsRkBrhgBrBYBqRUBphQBoxIBoBEBnRABmg4Blw0BlAwBkQsBjgoBiwkBhwgBhAcBgQYCfQUCegQC","gray":"AAAAAQEBAgICAwMDBAQEBQUFBgYGBwcHCAgICQkJCgoKCwsLDAwMDQ0NDg4ODw8PEBAQEREREhISExMTFBQUFRUVFhYWFxcXGBgYGRkZGhoaGxsbHBwcHR0dHh4eHx8fICAgICAgIiIiIyMjJCQkJCQkJiYmJycnKCgoKCgoKioqKysrLCwsLCwsLi4uLy8vMDAwMDAwMjIyMzMzNDQ0NDQ0NjY2Nzc3ODg4ODg4Ojo6Ozs7PDw8PDw8Pj4+Pz8/QEBAQUFBQUFBQ0NDRERERUVFRkZGR0dHSEhISUlJSUlJS0tLTExMTU1NTk5OT09PUFBQUVFRUVFRU1NTVFRUVVVVVlZWV1dXWFhYWVlZWVlZW1tbXFxcXV1dXl5eX19fYGBgYWFhYWFhY2NjZGRkZWVlZmZmZ2dnaGhoaWlpaWlpa2trbGxsbW1tbm5ub29vcHBwcXFxcXFxc3NzdHR0dXV1dnZ2d3d3eHh4eXl5eXl5e3t7fHx8fX19fn5+f39/gICAgYGBgoKCg4ODg4ODhYWFhoaGh4eHiIiIiYmJioqKi4uLjIyMjY2Njo6Oj4+PkJCQkZGRkpKSk5OTk5OTlZWVlpaWl5eXmJiYmZmZmpqam5ubnJycnZ2dnp6en5+foKCgoaGhoqKio6Ojo6OjpaWlpqamp6enqKioqampqqqqq6urrKysra2trq6ur6+vsLCwsbGxsrKys7Ozs7OztbW1tra2t7e3uLi4ubm5urq6u7u7vLy8vb29vr6+v7+/wMDAwcHBwsLCw8PDw8PDxcXFxsbGx8fHyMjIycnJysrKy8vLzMzMzc3Nzs7Oz8/P0NDQ0dHR0tLS09PT09PT1dXV1tbW19fX2NjY2dnZ2tra29vb3Nzc3d3d3t7e39/f4ODg4eHh4uLi4+Pj4+Pj5eXl5ubm5+fn6Ojo6enp6urq6+vr7Ozs7e3t7u7u7+/v8PDw8fHx8vLy8/Pz8/Pz9fX19vb29/f3+Pj4+fn5+vr6+/v7/Pz8/f39/v7+////"};
+const CMAPS = {};
+function decodeLUT(b64) {
+  const raw = atob(b64);
+  const out = new Uint8Array(raw.length);
+  for (let i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
+  return out;
+}
+for (const [name, b64] of Object.entries(CMAP_B64)) CMAPS[name] = decodeLUT(b64);
+function getLUT(name) { return CMAPS[name] || CMAPS['blue_orange_yellow']; }
+
+function det3(m) {
+  return m[0][0]*(m[1][1]*m[2][2]-m[1][2]*m[2][1])
+       - m[0][1]*(m[1][0]*m[2][2]-m[1][2]*m[2][0])
+       + m[0][2]*(m[1][0]*m[2][1]-m[1][1]*m[2][0]);
+}
+function norm3(v) { return Math.hypot(v[0], v[1], v[2]); }
+function matVecFracToCart(frac, cell) {
+  return [
+    frac[0]*cell[0][0] + frac[1]*cell[1][0] + frac[2]*cell[2][0],
+    frac[0]*cell[0][1] + frac[1]*cell[1][1] + frac[2]*cell[2][1],
+    frac[0]*cell[0][2] + frac[1]*cell[1][2] + frac[2]*cell[2][2]
+  ];
+}
+
+// ------------------------------------------------------------
+// PARCHG parser
+// Mirrors the subset of ASE's POSCAR/PARCHG handling used by Zheng15.py.
+// ------------------------------------------------------------
+function parsePARCHG(text) {
+  // Memory-efficient line reader.  Do NOT split the whole PARCHG into an
+  // array of lines: a 20-100 MB VASP file can otherwise expand to several
+  // times its on-disk size in browser memory.
+  let pos = 0;
+  const textLen = text.length;
+  const nextLine = () => {
+    if (pos >= textLen) return null;
+    const nl = text.indexOf('\n', pos);
+    const end = nl === -1 ? textLen : nl;
+    let line = text.slice(pos, end);
+    pos = nl === -1 ? textLen : nl + 1;
+    if (line.endsWith('\r')) line = line.slice(0, -1);
+    return line;
+  };
+  const nextNonBlank = () => {
+    let line;
+    while ((line = nextLine()) !== null) {
+      const t = line.trim();
+      if (t !== '') return t;
+    }
+    throw new Error('Unexpected end of file');
+  };
+
+  const comment = nextNonBlank();
+  const scaleTokens = nextNonBlank().split(/\s+/).map(Number);
+  if (!(scaleTokens.length === 1 || scaleTokens.length === 3) || scaleTokens.some(v => !Number.isFinite(v))) {
+    throw new Error('POSCAR scale line must contain 1 or 3 numeric values');
+  }
+
+  const rawCell = [];
+  for (let i = 0; i < 3; i++) {
+    const vals = nextNonBlank().split(/\s+/).slice(0,3).map(Number);
+    if (vals.length !== 3 || vals.some(v => !Number.isFinite(v))) throw new Error('Invalid lattice vector');
+    rawCell.push(vals);
+  }
+
+  let scale = scaleTokens.slice();
+  if (scale.length === 1 && scale[0] < 0) {
+    const rawVol = det3(rawCell);
+    if (Math.abs(rawVol) < 1e-15) throw new Error('Degenerate lattice');
+    scale = [Math.cbrt(-scale[0] / rawVol)];
+  }
+  if (scale.length === 3 && scale.some(v => v < 0)) throw new Error('Three POSCAR scaling factors must be non-negative');
+
+  // Match ASE broadcasting: cell *= scale.  For 3 values this scales columns.
+  const cell = rawCell.map(row => row.map((x,j) => x * (scale.length === 1 ? scale[0] : scale[j])));
+  const volume = Math.abs(det3(cell));
+  if (!(volume > 0)) throw new Error('Cell volume is zero');
+
+  // VASP 5: species line then counts. VASP 4: counts directly.
+  let tokenLine = nextNonBlank();
+  let species = [];
+  let countTokens;
+  const firstTokens = tokenLine.split(/\s+/);
+  if (firstTokens.every(t => /^[-+]?\d+$/.test(t))) {
+    countTokens = firstTokens;
+  } else {
+    species = firstTokens;
+    countTokens = nextNonBlank().split(/\s+/);
+  }
+  const counts = countTokens.map(Number);
+  if (counts.some(v => !Number.isInteger(v) || v < 0)) throw new Error('Invalid atom counts');
+  const natoms = counts.reduce((a,b) => a+b, 0);
+
+  let coordLine = nextNonBlank();
+  if (/^[sS]/.test(coordLine)) coordLine = nextNonBlank();
+  const cartesian = /^[cCkK]/.test(coordLine);
+  const direct = /^[dD]/.test(coordLine);
+  if (!cartesian && !direct) throw new Error('Expected Direct or Cartesian coordinate mode');
+
+  const positions = [];
+  for (let i = 0; i < natoms; i++) {
+    const vals = nextNonBlank().split(/\s+/).slice(0,3).map(Number);
+    if (vals.length !== 3 || vals.some(v => !Number.isFinite(v))) throw new Error(`Invalid atom position ${i+1}`);
+    if (cartesian) {
+      const sc = scale.length === 1 ? [scale[0],scale[0],scale[0]] : scale;
+      positions.push([vals[0]*sc[0], vals[1]*sc[1], vals[2]*sc[2]]);
+    } else {
+      positions.push(matVecFracToCart(vals, cell));
+    }
+  }
+
+  // VASP/ASE layout: after the atomic positions there is a blank line and
+  // then exactly one FFT-grid dimension line: NGXF NGYF NGZF.  Do not scan
+  // arbitrarily for three integers, because later PARCHG/augmentation data can
+  // also contain integer-looking triples.
+  const gridLine = nextNonBlank();
+  const gridTokens = gridLine.split(/\s+/);
+  if (gridTokens.length < 3 || !gridTokens.slice(0,3).every(t => /^\d+$/.test(t))) {
+    throw new Error(`Expected VASP FFT-grid dimensions after coordinates, got: ${gridLine.slice(0,80)}`);
+  }
+  const [NX, NY, NZ] = gridTokens.slice(0,3).map(Number);
+  if (![NX,NY,NZ].every(v => Number.isInteger(v) && v > 0)) {
+    throw new Error('Invalid PARCHG FFT-grid dimensions');
+  }
+  const need = NX * NY * NZ;
+  if (!Number.isSafeInteger(need) || need <= 0) throw new Error('Invalid PARCHG grid size');
+
+  // ASE's VaspChargeDensity reads the first charge block in VASP's Fortran
+  // order (x fastest, then y, then z) and divides by the cell volume.
+  //
+  // IMPORTANT: VASP uses fixed-width Fortran output. A negative field can be
+  // directly adjacent to the previous field, e.g.
+  //     0.123456E+00-0.456789E-01
+  // Splitting only on whitespace loses the second value. Parse each line with
+  // a numeric-field regexp instead, which correctly finds both fields.
+  const chg = new Float64Array(need);
+  let n = 0, chgMin = Infinity, chgMax = -Infinity;
+  const numRE = /[+-]?(?:(?:\d+\.?\d*)|(?:\.\d+))(?:[EeDd][+-]?\d+)?/g;
+
+  while (pos < textLen && n < need) {
+    const raw = nextLine();
+    if (raw === null) break;
+    if (!raw.trim()) continue;
+
+    // Asterisks are VASP/Fortran overflow markers, not valid density data.
+    if (raw.includes('*')) {
+      throw new Error(`VASP wrote an overflow field (*****) near density item ${n+1}. The PARCHG itself contains a non-numeric field.`);
+    }
+
+    numRE.lastIndex = 0;
+    let m;
+    let matched = 0;
+    while ((m = numRE.exec(raw)) !== null && n < need) {
+      const v = Number(m[0].replace(/[dD]/g, 'E'));
+      if (!Number.isFinite(v)) {
+        throw new Error(`Invalid charge-density value near item ${n+1}: ${m[0].slice(0,24)}`);
+      }
+      const q = v / volume;
+      chg[n++] = q;
+      matched++;
+      if (q < chgMin) chgMin = q;
+      if (q > chgMax) chgMax = q;
+    }
+
+    // Inside the charge block every nonblank line must contain numeric fields.
+    if (matched === 0 && n < need) {
+      throw new Error(`Unexpected non-numeric line inside density block after ${n} values: ${raw.trim().slice(0,80)}`);
+    }
+  }
+  if (n < need) {
+    throw new Error(`Expected ${need} density values for ${NX}×${NY}×${NZ}, got ${n}. This parser now follows VASP fixed-width fields; if this persists, inspect the actual PARCHG around the end of the first charge block.`);
+  }
+
+  const a = norm3(cell[0]), b = norm3(cell[1]), c = norm3(cell[2]);
+  let zmax_pos = 0;
+  for (const p of positions) if (p[2] > zmax_pos) zmax_pos = p[2];
+  const zmax_ind = Math.floor(zmax_pos / c * NZ) + 1;
+  return { comment, species, NX, NY, NZ, a, b, c, cell, volume, chg, chgMin, chgMax, zmax_pos, zmax_ind };
+}
+
+function parsePARCHGAsync(file, onStatus, onDone, onError) {
+  let finished = false;
+  const finishDone = p => { if (finished) return; finished = true; onDone(p); };
+  const finishError = e => { if (finished) return; finished = true; onError(e instanceof Error ? e : new Error(String(e))); };
+
+  // Fallback for browsers/security settings that block Blob workers in a
+  // standalone local HTML file. It may briefly use the UI thread, but it
+  // guarantees that loading still works.
+  const fallback = reason => {
+    if (finished) return;
+    if (onStatus) onStatus('Worker unavailable; using compatibility parser...');
+    console.warn('PARCHG worker fallback:', reason);
+    file.text().then(text => {
+      if (onStatus) onStatus('Parsing PARCHG (compatibility mode)...');
+      setTimeout(() => {
+        try { finishDone(parsePARCHG(text)); }
+        catch (err) { finishError(err); }
+      }, 0);
+    }).catch(finishError);
+  };
+
+  let worker, url;
+  try {
+    const workerSrc = `
+      ${det3.toString()}
+      ${norm3.toString()}
+      ${matVecFracToCart.toString()}
+      ${parsePARCHG.toString()}
+      self.onmessage = async function(e) {
+        try {
+          const file = e.data.file;
+          self.postMessage({type:'status', message:'Reading ' + file.name + ' (' + (file.size/1048576).toFixed(1) + ' MB)...'});
+          const text = await file.text();
+          self.postMessage({type:'status', message:'Parsing PARCHG grid...'});
+          const p = parsePARCHG(text);
+          self.postMessage({type:'done', parchg:p}, [p.chg.buffer]);
+        } catch (err) {
+          self.postMessage({type:'error', message:(err && err.message) ? err.message : String(err)});
+        }
+      };
+    `;
+    const blob = new Blob([workerSrc], {type:'application/javascript'});
+    url = URL.createObjectURL(blob);
+    worker = new Worker(url);
+  } catch (err) {
+    fallback(err);
+    return null;
+  }
+
+  const cleanup = () => {
+    try { worker.terminate(); } catch (_) {}
+    try { URL.revokeObjectURL(url); } catch (_) {}
+  };
+  worker.onmessage = e => {
+    const msg = e.data || {};
+    if (msg.type === 'status') {
+      if (onStatus) onStatus(msg.message);
+    } else if (msg.type === 'done') {
+      cleanup();
+      finishDone(msg.parchg);
+    } else if (msg.type === 'error') {
+      cleanup();
+      finishError(new Error(msg.message || 'PARCHG parser failed'));
+    }
+  };
+  worker.onerror = e => {
+    cleanup();
+    // Worker creation/execution can be blocked for file:// pages. Fall back.
+    fallback(new Error(e.message || 'PARCHG worker failed'));
+  };
+  try { worker.postMessage({file}); }
+  catch (err) { cleanup(); fallback(err); }
+  return worker;
+}
+
+// ------------------------------------------------------------
+// STM numerical operations
+// ------------------------------------------------------------
+function isoHeight(parchg, zcut) {
+  const {NX, NY, chg} = parchg;
+  const dat = new Float64Array(NX*NY); // [ix*NY + iy]
+  const zBase = zcut * NX * NY;
+  for (let iy = 0; iy < NY; iy++) {
+    const yBase = iy*NX;
+    for (let ix = 0; ix < NX; ix++) dat[ix*NY + iy] = chg[zBase + yBase + ix];
+  }
+  return dat;
+}
+
+function percentileLinear(values, pc) {
+  if (!values.length) return NaN;
+  const sorted = Float64Array.from(values).sort();
+  const f = (pc/100) * (sorted.length - 1);
+  const lo = Math.floor(f), hi = Math.ceil(f);
+  return sorted[lo] + (f-lo)*(sorted[hi]-sorted[lo]);
+}
+
+function isoCurrent(parchg, zcut, pc=50, ext=0.15) {
+  const {NX, NY, NZ, chg, zmax_ind} = parchg;
+  const zext = Math.floor(NZ*ext);
+  const zmin = Math.max(zcut-zext, zmax_ind);
+  const zmax = Math.min(zcut+zext, NZ-1);
+  const nz = zmax-zmin;
+  if (nz <= 0) throw new Error(`Empty iso-current z range [${zmin}, ${zmax})`);
+
+  const avgs = new Float64Array(nz);
+  for (let zi=0; zi<nz; zi++) {
+    const base = (zmin+zi)*NX*NY;
+    let s=0;
+    for (let k=0; k<NX*NY; k++) s += chg[base+k];
+    avgs[zi] = s/(NX*NY);
+  }
+  const c = pc == null ? (() => {
+    const base = zcut*NX*NY; let s=0;
+    for (let k=0;k<NX*NY;k++) s += chg[base+k];
+    return s/(NX*NY);
+  })() : percentileLinear(avgs, pc);
+
+  const out = new Float64Array(NX*NY);
+  const best = new Float64Array(NX*NY); best.fill(Infinity);
+  for (let z=zmin; z<zmax; z++) {
+    const zBase = z*NX*NY;
+    for (let iy=0; iy<NY; iy++) {
+      const yBase = iy*NX;
+      for (let ix=0; ix<NX; ix++) {
+        const dst = ix*NY + iy;
+        const d = Math.abs(chg[zBase+yBase+ix] - c);
+        if (d < best[dst]) { best[dst] = d; out[dst] = z; }
+      }
+    }
+  }
+  return out;
+}
+
+function isoCurrentAsync(parchg, zcut, pc, callback, errback, ext=0.15) {
+  const {NX,NY,NZ,chg,zmax_ind} = parchg;
+  const workerSrc = `
+    function percentileLinear(values, pc) {
+      const sorted = Float64Array.from(values).sort();
+      const f=(pc/100)*(sorted.length-1), lo=Math.floor(f), hi=Math.ceil(f);
+      return sorted[lo] + (f-lo)*(sorted[hi]-sorted[lo]);
+    }
+    self.onmessage = function(e) {
+      try {
+        const {NX,NY,NZ,zcut,pc,zmax_ind,ext} = e.data;
+        const chg = new Float64Array(e.data.chg);
+        const zext=Math.floor(NZ*ext), zmin=Math.max(zcut-zext,zmax_ind), zmax=Math.min(zcut+zext,NZ-1);
+        const nz=zmax-zmin;
+        if (nz<=0) throw new Error('Empty iso-current z range');
+        const avgs=new Float64Array(nz);
+        for(let zi=0;zi<nz;zi++){
+          const base=(zmin+zi)*NX*NY; let s=0;
+          for(let k=0;k<NX*NY;k++) s+=chg[base+k];
+          avgs[zi]=s/(NX*NY);
+        }
+        const c=percentileLinear(avgs,pc);
+        const datFlat=new Float64Array(NX*NY), best=new Float64Array(NX*NY); best.fill(Infinity);
+        // datFlat temporarily uses VASP flat xy order: iy*NX+ix
+        for(let z=zmin;z<zmax;z++){
+          const base=z*NX*NY;
+          for(let k=0;k<NX*NY;k++){
+            const d=Math.abs(chg[base+k]-c);
+            if(d<best[k]){best[k]=d;datFlat[k]=z;}
+          }
+        }
+        const out=new Float64Array(NX*NY);
+        for(let iy=0;iy<NY;iy++) for(let ix=0;ix<NX;ix++) out[ix*NY+iy]=datFlat[iy*NX+ix];
+        self.postMessage({out:out.buffer},[out.buffer]);
+      } catch(err) { self.postMessage({error:String(err && err.message || err)}); }
+    };
+  `;
+  const blob = new Blob([workerSrc], {type:'application/javascript'});
+  const url = URL.createObjectURL(blob);
+  const worker = new Worker(url);
+  const chgCopy = chg.buffer.slice(0);
+  worker.postMessage({chg:chgCopy,NX,NY,NZ,zcut,pc,zmax_ind,ext},[chgCopy]);
+  worker.onmessage = e => {
+    worker.terminate(); URL.revokeObjectURL(url);
+    if (e.data.error) { if(errback) errback(new Error(e.data.error)); return; }
+    callback(new Float64Array(e.data.out));
+  };
+  worker.onerror = e => { worker.terminate(); URL.revokeObjectURL(url); if(errback) errback(e); };
+}
+
+function tile2D(base, NX, NY, rx, ry) {
+  const W=NX*rx, H=NY*ry;
+  const out=new Float64Array(W*H);
+  for(let ix=0;ix<W;ix++){
+    const sx=ix%NX;
+    for(let iy=0;iy<H;iy++) out[ix*H+iy]=base[sx*NY+(iy%NY)];
+  }
+  return {data:out,W,H};
+}
+
+function reflectIndex(i, n) {
+  if (n <= 1) return 0;
+  while (i < 0 || i >= n) {
+    if (i < 0) i = -i - 1;
+    else i = 2*n - i - 1;
+  }
+  return i;
+}
+
+// Equivalent to scipy.ndimage.gaussian_filter(data, sigma=sigma)
+// for a 2-D array with default mode='reflect' and truncate=4.0.
+function gaussianFilter2D(data, W, H, sigma) {
+  if (!(sigma > 0)) return Float64Array.from(data);
+  const radius=Math.floor(4.0*sigma + 0.5);
+  if(radius===0) return Float64Array.from(data);
+  const kernel=new Float64Array(2*radius+1);
+  let sum=0;
+  for(let k=-radius;k<=radius;k++){const v=Math.exp(-0.5*(k/sigma)*(k/sigma));kernel[k+radius]=v;sum+=v;}
+  for(let i=0;i<kernel.length;i++) kernel[i]/=sum;
+
+  const tmp=new Float64Array(W*H), out=new Float64Array(W*H);
+  // axis 0, preserving [ix,iy] C-order storage as ix*H+iy
+  for(let ix=0;ix<W;ix++) for(let iy=0;iy<H;iy++){
+    let s=0;
+    for(let k=-radius;k<=radius;k++) s += data[reflectIndex(ix+k,W)*H+iy]*kernel[k+radius];
+    tmp[ix*H+iy]=s;
+  }
+  // axis 1
+  for(let ix=0;ix<W;ix++) for(let iy=0;iy<H;iy++){
+    let s=0;
+    for(let k=-radius;k<=radius;k++) s += tmp[ix*H+reflectIndex(iy+k,H)]*kernel[k+radius];
+    out[ix*H+iy]=s;
+  }
+  return out;
+}
+
+function buildCoords(data, p, repeatX, repeatY) {
+  const {NX,NY,cell}=p;
+  const M00=cell[0][0]/NX, M10=cell[0][1]/NX;
+  const M01=cell[1][0]/NY, M11=cell[1][1]/NY;
+  const W=NX*repeatX, H=NY*repeatY;
+  const wx=Math.max(0,W-1), hy=Math.max(0,H-1);
+  const corners=[[0,0],[wx*M00,wx*M10],[hy*M01,hy*M11],[wx*M00+hy*M01,wx*M10+hy*M11]];
+  const xmin=Math.min(...corners.map(c=>c[0])), xmax=Math.max(...corners.map(c=>c[0]));
+  const ymin=Math.min(...corners.map(c=>c[1])), ymax=Math.max(...corners.map(c=>c[1]));
+  const det=M00*M11-M01*M10;
+  if(Math.abs(det)<1e-18) throw new Error('In-plane lattice vectors are degenerate');
+  return {M00,M10,M01,M11,det,W,H,NX,NY,repeatX,repeatY,xmin,xmax,ymin,ymax,data};
+}
+
+function dataRange(data) {
+  let min=Infinity,max=-Infinity;
+  for(const v of data){if(v<min)min=v;if(v>max)max=v;}
+  return {min,max};
+}
+
+// Rasterized nearest-cell equivalent of pcolormesh(..., shading='auto'),
+// clipped to the same x/y limits that the Python code sets from coordinate min/max.
+function renderSTM(canvas, coords, lut, vmin, vmax) {
+  const {M00,M10,M01,M11,det,W,H,xmin,xmax,ymin,ymax,data}=coords;
+  const bbW=Math.max(xmax-xmin,1e-12), bbH=Math.max(ymax-ymin,1e-12);
+  const aspect=bbW/bbH, minPx=700, maxPx=1600;
+  let pxW,pxH;
+  // Display resolution is independent of the numerical STM grid.  Cap it so
+  // a large PARCHG cannot request a browser canvas tens of megapixels wide.
+  if(aspect>=1){
+    pxW=Math.min(Math.max(W,minPx),maxPx);
+    pxH=Math.max(1,Math.min(maxPx,Math.round(pxW/aspect)));
+  }else{
+    pxH=Math.min(Math.max(H,minPx),maxPx);
+    pxW=Math.max(1,Math.min(maxPx,Math.round(pxH*aspect)));
+  }
+  canvas.width=pxW; canvas.height=pxH;
+  const ctx=canvas.getContext('2d'), img=ctx.createImageData(pxW,pxH), pix=img.data;
+  const range=(vmax-vmin)||1, dx=bbW/pxW, dy=bbH/pxH;
+  const iM00=M11/det, iM01=-M01/det, iM10=-M10/det, iM11=M00/det;
+  let ptr=0;
+  for(let py=0;py<pxH;py++){
+    const y=ymax-(py+0.5)*dy;
+    for(let px=0;px<pxW;px++){
+      const x=xmin+(px+0.5)*dx;
+      const ixf=x*iM00+y*iM01, iyf=x*iM10+y*iM11;
+      // Nearest-shaded pcolormesh cells extend half a sample beyond centers.
+      if(ixf < -0.5 || ixf > W-0.5 || iyf < -0.5 || iyf > H-0.5){
+        pix[ptr++]=255;pix[ptr++]=255;pix[ptr++]=255;pix[ptr++]=255;continue;
+      }
+      const ix=Math.max(0,Math.min(W-1,Math.floor(ixf+0.5)));
+      const iy=Math.max(0,Math.min(H-1,Math.floor(iyf+0.5)));
+      const val=data[ix*H+iy];
+      const t=Math.max(0,Math.min(1,(val-vmin)/range));
+      const ci=Math.min(255,Math.floor(t*256))*3;
+      pix[ptr++]=lut[ci];pix[ptr++]=lut[ci+1];pix[ptr++]=lut[ci+2];pix[ptr++]=255;
+    }
+  }
+  ctx.putImageData(img,0,0);
+}
+
+function renderColorbar(canvas,lut){
+  canvas.width=16;
+  const h=canvas.height||300,ctx=canvas.getContext('2d'),img=ctx.createImageData(16,h);
+  for(let y=0;y<h;y++){
+    const t=1-y/Math.max(1,h-1), ci=Math.min(255,Math.floor(t*256))*3;
+    for(let x=0;x<16;x++){const p=(y*16+x)*4;img.data[p]=lut[ci];img.data[p+1]=lut[ci+1];img.data[p+2]=lut[ci+2];img.data[p+3]=255;}
+  }
+  ctx.putImageData(img,0,0);
+}
+
+// ------------------------------------------------------------
+// Demo data (density already in ASE-like units for demonstration only)
+// ------------------------------------------------------------
+function generateDemoData(){
+  const NX=72,NY=144,NZ=180;
+  const cell=[[6.67,0,0],[-3.33,28.51,0],[0,0,18.18]];
+  const volume=Math.abs(det3(cell));
+  const chg=new Float64Array(NX*NY*NZ),zmax_ind=110;
+  for(let ix=0;ix<NX;ix++)for(let iy=0;iy<NY;iy++)for(let iz=0;iz<NZ;iz++){
+    const fz=(iz-zmax_ind)/NZ,hx=2*Math.PI*ix/NX*2,hy=2*Math.PI*iy/NY*8;
+    let val=0.5*(Math.cos(hx)+Math.cos(hy)+0.3*Math.cos(hx+hy));
+    val*=Math.exp(-Math.max(0,fz)*9);
+    val+=5e-4*(Math.random()-0.5);
+    chg[iz*NX*NY+iy*NX+ix]=Math.max(0,val);
+  }
+  const a=norm3(cell[0]),b=norm3(cell[1]),c=norm3(cell[2]),zmax_pos=zmax_ind/NZ*c;
+  return {NX,NY,NZ,a,b,c,cell,volume,chg,zmax_pos,zmax_ind};
+}
+
+let state={parchg:null,filename:null,baseRaw:null,stmData:null,coords:null,W:0,H:0,zoomScale:1,vmin:null,vmax:null,lastMode:0};
+function $(id){return document.getElementById(id);}
+function setStatus(msg,ok=false){$('status-msg').textContent=msg;$('status-dot').className='dot'+(ok?' green':'');}
+function setLoadDetail(msg,kind=''){const el=$('load-detail');if(!el)return;el.textContent=msg;el.className='load-detail'+(kind?' '+kind:'');}
+function showLoading(msg='Processing...'){$('loading-msg').textContent=msg;$('loading').classList.add('show');}
+function hideLoading(){$('loading').classList.remove('show');}
+function updateInfoPanel(p){$('info-nx').textContent=p.NX;$('info-ny').textContent=p.NY;$('info-nz').textContent=p.NZ;$('info-a').textContent=p.a.toFixed(2)+'Å';$('info-b').textContent=p.b.toFixed(2)+'Å';$('info-c').textContent=p.c.toFixed(2)+'Å';}
+
+function updateStatusBar(p,isoMode,zcut,data){
+  $('sv-zm').textContent=p.zmax_pos.toFixed(2)+' Å';
+  if(isoMode===0){
+    $('status-z').querySelectorAll('.seg-key')[1].textContent='Zn =';
+    $('sv-zn').textContent=(zcut/p.NZ*p.c).toFixed(2)+' Å';
+  }else{
+    const r=dataRange(data),fac=p.c/p.NZ;
+    $('status-z').querySelectorAll('.seg-key')[1].textContent='Height =';
+    $('sv-zn').textContent=`${(r.min*fac).toFixed(2)}…${(r.max*fac).toFixed(2)} Å`;
+  }
+  const r=dataRange(data);
+  $('sv-vmin').textContent=r.min.toExponential(2);$('sv-vmax').textContent=r.max.toExponential(2);
+  $('status-z').style.display='';$('status-v').style.display='';
+}
+
+function scaleCanvasToContainer(){
+  const canvas=$('stm-canvas'),container=$('stm-canvas-container');
+  if(!canvas.width)return;
+  const sc=Math.min((container.clientWidth||600)/canvas.width,(container.clientHeight||600)/canvas.height)*state.zoomScale;
+  canvas.style.width=Math.round(canvas.width*sc)+'px';canvas.style.height=Math.round(canvas.height*sc)+'px';
+  const cb=$('colorbar-canvas'),h=Math.max(Math.round(canvas.height*sc),60);cb.style.height=h+'px';cb.height=h;renderColorbar(cb,getLUT($('cmap').value));
+}
+
+function finishRender(baseRaw,p,isoMode,zcut,sigma,repeatX,repeatY,cmapName,vminInput,vmaxInput){
+  state.baseRaw=baseRaw;
+  const tiled=tile2D(baseRaw,p.NX,p.NY,repeatX,repeatY);
+  const smoothed=gaussianFilter2D(tiled.data,tiled.W,tiled.H,sigma);
+  const r=dataRange(smoothed);
+  if(!Number.isFinite(r.min)||!Number.isFinite(r.max)) throw new Error('Computed STM slice contains non-finite values');
+  const vmin=Number.isFinite(vminInput)?vminInput:r.min;
+  const vmax=Number.isFinite(vmaxInput)?vmaxInput:r.max;
+  if(!(vmin<vmax) && r.min!==r.max) throw new Error('vmin must be less than vmax');
+  state.stmData=smoothed;state.W=tiled.W;state.H=tiled.H;state.vmin=vmin;state.vmax=vmax;state.lastMode=isoMode;
+  const coords=buildCoords(smoothed,p,repeatX,repeatY);state.coords=coords;
+  renderSTM($('stm-canvas'),coords,getLUT(cmapName),vmin,vmax);
+  scaleCanvasToContainer();
+  $('colorbar-label-top').textContent=isoMode===0?vmax.toExponential(2):vmax.toFixed(2);
+  $('colorbar-label-bot').textContent=isoMode===0?vmin.toExponential(2):vmin.toFixed(2);
+  $('colorbar-title').textContent=isoMode===0?'Charge Density':'Height (z-index)';
+  $('placeholder').style.display='none';$('canvas-wrap').style.display='flex';
+  updateStatusBar(p,isoMode,zcut,smoothed);
+  setStatus(`Rendered — ${tiled.W}×${tiled.H} from ${p.NX}×${p.NY}×${p.NZ} grid`,true);
+  setLoadDetail(`Rendered Zc=${zcut} • slice ${r.min.toExponential(3)} … ${r.max.toExponential(3)} • canvas ${$('stm-canvas').width}×${$('stm-canvas').height}`, 'ok');
+  $('save-img-btn').disabled=false;$('save-dat-btn').disabled=false;hideLoading();
+}
+
+function getParams(){
+  const p=state.parchg;
+  const isoMode=parseInt($('iso-mode').value),zraw=parseInt($('zcut').value),pcraw=parseInt($('pc').value);
+  return {
+    p,isoMode,zcut:Math.max(0,Math.min(Number.isFinite(zraw)?zraw:50,p.NZ-1)),pc:Number.isFinite(pcraw)?pcraw:50,
+    sigma:Math.max(0,parseFloat($('sigma').value)||0),repeatX:Math.max(1,parseInt($('repeat-x').value)||1),repeatY:Math.max(1,parseInt($('repeat-y').value)||1),
+    cmapName:$('cmap').value,vminInput:parseFloat($('vmin').value),vmaxInput:parseFloat($('vmax').value)
+  };
+}
+
+function generate(){
+  if(!state.parchg){setStatus('No data loaded.');return;}
+  const q=getParams();
+  showLoading(q.isoMode===0?'Computing iso-height...':'Computing iso-current...');
+  setLoadDetail(`${q.isoMode===0?'Iso-height':'Iso-current'} calculation at Zc=${q.zcut}…`);
+  const done=raw=>{try{finishRender(raw,q.p,q.isoMode,q.zcut,q.sigma,q.repeatX,q.repeatY,q.cmapName,q.vminInput,q.vmaxInput);}catch(e){hideLoading();setStatus('Error: '+e.message);setLoadDetail('Render error: '+e.message,'err');console.error(e);}};
+  if(q.isoMode===0)setTimeout(()=>{try{done(isoHeight(q.p,q.zcut));}catch(e){hideLoading();setStatus('Error: '+e.message);}},10);
+  else isoCurrentAsync(q.p,q.zcut,q.pc,done,e=>{hideLoading();setStatus('Error: '+(e.message||e));console.error(e);});
+}
+
+function rerenderFromBase(){
+  if(!state.baseRaw||!state.parchg)return;
+  const q=getParams();
+  try{finishRender(state.baseRaw,q.p,q.isoMode,q.zcut,q.sigma,q.repeatX,q.repeatY,q.cmapName,q.vminInput,q.vmaxInput);}catch(e){setStatus('Error: '+e.message);console.error(e);hideLoading();}
+}
+
+// ------------------------------------------------------------
+// File loading / parameter events
+// ------------------------------------------------------------
+$('load-btn').onclick=()=>$('file-input').click();
+$('file-input').onchange=e=>{
+  const input=e.target;
+  const file=input.files[0];
+  if(!file)return;
+  state.filename=file.name;
+  showLoading(`Opening ${file.name} (${(file.size/1048576).toFixed(1)} MB)...`);
+  setStatus(`Loading: ${file.name}`);
+  parsePARCHGAsync(
+    file,
+    msg=>{showLoading(msg);setLoadDetail(msg);},
+    p=>{
+      try{
+        state.parchg=p;
+        state.baseRaw=null;
+        updateInfoPanel(p);
+        const init=Math.max(0,Math.min(p.zmax_ind+10,p.NZ-1));
+        $('zcut').value=init;
+        $('zcut').max=p.NZ-1;
+        $('pc').value=50;
+        const dmin=Number.isFinite(p.chgMin)?p.chgMin:dataRange(p.chg).min;
+        const dmax=Number.isFinite(p.chgMax)?p.chgMax:dataRange(p.chg).max;
+        setStatus(`Parsed: ${file.name}`,true);
+        setLoadDetail(`Parsed ${p.NX}×${p.NY}×${p.NZ} (${p.chg.length.toLocaleString()} values) • density ${dmin.toExponential(3)} … ${dmax.toExponential(3)} • Zc=${init}`, 'ok');
+        // Let the browser paint the parsed diagnostics before doing the first render.
+        requestAnimationFrame(()=>requestAnimationFrame(()=>generate()));
+      }catch(err){
+        hideLoading();
+        setStatus('Load error: '+err.message);
+        setLoadDetail('Load error: '+err.message,'err');
+        console.error(err);
+      }finally{
+        input.value='';
+      }
+    },
+    err=>{
+      hideLoading();
+      setStatus('Parse error: '+err.message);
+      setLoadDetail('Parse error: '+err.message,'err');
+      console.error(err);
+      input.value='';
+    }
+  );
+};
+$('demo-btn').onclick=()=>{showLoading('Generating demo surface...');setTimeout(()=>{const p=generateDemoData();state.parchg=p;state.filename='DEMO_PARCHG';state.baseRaw=null;updateInfoPanel(p);$('zcut').value=p.zmax_ind+10;$('zcut').max=p.NZ-1;generate();},20);};
+$('apply-btn').onclick=generate;
+$('iso-mode').onchange=()=>{if(!state.parchg)return;if(parseInt($('iso-mode').value)===1&&isNaN(parseInt($('pc').value)))$('pc').value=50;generate();};
+$('zcut').onchange=()=>{if(!state.parchg)return;$('vmin').value='';$('vmax').value='';if(parseInt($('iso-mode').value)===0)$('pc').value='';generate();};
+$('pc').onchange=()=>{if(state.parchg&&parseInt($('iso-mode').value)===1){$('vmin').value='';$('vmax').value='';generate();}};
+$('sigma').onchange=()=>{if(state.parchg){$('vmin').value='';$('vmax').value='';rerenderFromBase();}};
+$('cmap').onchange=rerenderFromBase;
+function tryRerender(){
+  if(!state.baseRaw)return;
+  const a=$('vmin').value.trim(),b=$('vmax').value.trim();
+  if(a===''&&b===''){rerenderFromBase();return;}
+  const vmin=Number(a),vmax=Number(b);if(Number.isFinite(vmin)&&Number.isFinite(vmax)&&vmin<vmax)rerenderFromBase();
+}
+$('vmin').onchange=tryRerender;$('vmax').onchange=tryRerender;
+
+// ------------------------------------------------------------
+// Save helpers
+// ------------------------------------------------------------
+async function saveBlobToFile(blob, suggestedName, typeOptions){
+  if(window.showSaveFilePicker){
+    const handle = await window.showSaveFilePicker({
+      suggestedName,
+      types: typeOptions,
+      excludeAcceptAllOption: false
+    });
+    const writable = await handle.createWritable();
+    await writable.write(blob);
+    await writable.close();
+    return true;
+  }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = suggestedName;
+  a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+  return false;
+}
+
+function canvasToBlob(canvas, type='image/png'){
+  return new Promise((resolve, reject)=>{
+    canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('Could not create image blob.')), type);
+  });
+}
+
+// Save data — same logical arrays and flattening order as np.savetxt
+// ------------------------------------------------------------
+$('save-dat-btn').onclick=async ()=>{
+  if(!state.stmData||!state.coords)return;
+  try {
+    const {M00,M10,M01,M11,W,H}=state.coords;
+    const rows=['# X Y Z'];
+    for(let ix=0;ix<W;ix++)for(let iy=0;iy<H;iy++){
+      const x=ix*M00+iy*M01,y=ix*M10+iy*M11,z=state.stmData[ix*H+iy];
+      rows.push(`${x.toExponential(6)} ${y.toExponential(6)} ${z.toExponential(6)}`);
+    }
+    const mode=parseInt($('iso-mode').value)===0?'H':'C',zcut=$('zcut').value,rx=$('repeat-x').value,ry=$('repeat-y').value;
+    const name=`STM_${mode}_${zcut}_${rx}x${ry}.txt`;
+    const blob=new Blob([rows.join('\n')+'\n'],{type:'text/plain'});
+    const pickerUsed = await saveBlobToFile(blob, name, [{description:'Text files', accept:{'text/plain':['.txt']}}]);
+    setStatus(pickerUsed ? `Data saved: ${name}` : `Data download started: ${name}`, true);
+  } catch(err) {
+    if(err && err.name === 'AbortError') return;
+    console.error(err);
+    setStatus('Save data error: '+err.message);
+  }
+};
+
+function drawExportColorbar(ctx,x,y,w,h,lut,vmin,vmax,label,mode){
+  const grad=ctx.createImageData(w,h);
+  for(let py=0;py<h;py++){
+    const t=1-py/Math.max(1,h-1),ci=Math.min(255,Math.floor(t*256))*3;
+    for(let px=0;px<w;px++){const q=(py*w+px)*4;grad.data[q]=lut[ci];grad.data[q+1]=lut[ci+1];grad.data[q+2]=lut[ci+2];grad.data[q+3]=255;}
+  }
+  ctx.putImageData(grad,x,y);ctx.strokeStyle='#000';ctx.lineWidth=2;ctx.strokeRect(x,y,w,h);
+  ctx.fillStyle='#000';ctx.font='30px sans-serif';ctx.textAlign='left';ctx.textBaseline='middle';
+  for(let i=0;i<5;i++){
+    const t=i/4,yy=y+h-(t*h),val=vmin+t*(vmax-vmin);ctx.beginPath();ctx.moveTo(x+w,yy);ctx.lineTo(x+w+12,yy);ctx.stroke();
+    const s=mode===0?val.toExponential(2):val.toFixed(1);ctx.fillText(s,x+w+18,yy);
+  }
+  ctx.save();ctx.translate(x+w+115,y+h/2);ctx.rotate(-Math.PI/2);ctx.textAlign='center';ctx.font='32px sans-serif';ctx.fillText(label,0,0);ctx.restore();
+}
+
+// Save a clean white figure-like PNG with plot + colorbar, analogous to fig.savefig.
+$('save-img-btn').onclick=async ()=>{
+  if(!state.stmData)return;
+  try {
+    const src=$('stm-canvas'),out=document.createElement('canvas');out.width=1800;out.height=1800;
+    const ctx=out.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,out.width,out.height);ctx.imageSmoothingEnabled=false;
+    const left=70,top=70,bottom=70,cbGap=70,cbW=38,right=230;
+    const availW=out.width-left-right-cbGap-cbW,availH=out.height-top-bottom;
+    const sc=Math.min(availW/src.width,availH/src.height),dw=Math.round(src.width*sc),dh=Math.round(src.height*sc);
+    const dx=left+Math.round((availW-dw)/2),dy=top+Math.round((availH-dh)/2);
+    ctx.drawImage(src,dx,dy,dw,dh);
+    const mode=parseInt($('iso-mode').value),lut=getLUT($('cmap').value);
+    drawExportColorbar(ctx,left+availW+cbGap,dy,cbW,dh,lut,state.vmin,state.vmax,mode===0?'Charge Density':'Height (z-index)',mode);
+    const m=mode===0?'H':'C';
+    const name=`STM_${m}_${$('zcut').value}.png`;
+    const blob = await canvasToBlob(out, 'image/png');
+    const pickerUsed = await saveBlobToFile(blob, name, [{description:'PNG image', accept:{'image/png':['.png']}}]);
+    setStatus(pickerUsed ? `Image saved: ${name}` : `Image download started: ${name}`, true);
+  } catch(err) {
+    if(err && err.name === 'AbortError') return;
+    console.error(err);
+    setStatus('Save image error: '+err.message);
+  }
+};
+
+// ------------------------------------------------------------
+// Zoom / cursor info
+// ------------------------------------------------------------
+$('zoom-in-btn').onclick=()=>{state.zoomScale=Math.min(state.zoomScale*1.3,6);scaleCanvasToContainer();};
+$('zoom-out-btn').onclick=()=>{state.zoomScale=Math.max(state.zoomScale/1.3,0.3);scaleCanvasToContainer();};
+$('zoom-reset-btn').onclick=()=>{state.zoomScale=1;scaleCanvasToContainer();};
+$('stm-canvas').onmousemove=e=>{
+  if(!state.stmData||!state.coords)return;
+  const canvas=$('stm-canvas'),rect=canvas.getBoundingClientRect(),fx=(e.clientX-rect.left)/rect.width,fy=(e.clientY-rect.top)/rect.height;
+  const {M00,M10,M01,M11,det,xmin,xmax,ymin,ymax,W,H}=state.coords;
+  const x=xmin+fx*(xmax-xmin),y=ymax-fy*(ymax-ymin),ixf=(x*M11-y*M01)/det,iyf=(-x*M10+y*M00)/det;
+  const info=$('cursor-info');
+  if(ixf < -0.5 || ixf > W-0.5 || iyf < -0.5 || iyf > H-0.5){info.style.opacity='0';return;}
+  const ix=Math.max(0,Math.min(W-1,Math.floor(ixf+0.5))),iy=Math.max(0,Math.min(H-1,Math.floor(iyf+0.5))),val=state.stmData[ix*H+iy];
+  info.textContent=`x: ${x.toFixed(2)} Å   y: ${y.toFixed(2)} Å   val: ${val.toExponential(3)}`;info.style.opacity='1';
+};
+$('stm-canvas').onmouseleave=()=>{$('cursor-info').style.opacity='0';};
+window.addEventListener('resize',()=>{if(state.stmData)scaleCanvasToContainer();});
+window.addEventListener('error',e=>{if(e && e.message){setLoadDetail('JavaScript error: '+e.message,'err');setStatus('Error: '+e.message);}});
+window.addEventListener('unhandledrejection',e=>{const m=(e.reason&&e.reason.message)?e.reason.message:String(e.reason||'Unknown error');setLoadDetail('Unhandled error: '+m,'err');setStatus('Error: '+m);});
+</script>
+</body>
+</html>
