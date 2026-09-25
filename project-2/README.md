@@ -297,3 +297,11 @@ Useful contributions may include:
 ## Disclaimer
 
 This project is an independent visualization tool for VASP-generated data. VASP is developed and distributed separately by the Vienna Ab initio Simulation Package team.
+
+## License
+This repository, including the source code and configuration files contained in its project directories, is licensed under the MIT License.
+
+You are free to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the software, subject to the terms of the MIT License.
+
+See the LICENSE file for the full license text.
+
