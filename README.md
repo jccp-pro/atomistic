@@ -1,14 +1,15 @@
-# MACE Molecular Dynamics Projects
+# Computational Materials Science Projects
 
-This repository contains two related molecular dynamics projects based on the MACE machine-learning interatomic potential framework. Each project is stored in a separate folder and contains its own Python scripts, configuration files, and supporting documentation. Although the two projects are similar in purpose and methodology, they are designed to run independently and do not depend on each other.
+This repository contains two independent computational materials science projects. **Project 1** provides a Python/ASE workflow for exploring low-energy atomic structures using a MACE machine-learning interatomic potential combined with a DFT-D3 dispersion correction. The workflow uses molecular dynamics, local geometry optimization, and a custom minima-hopping-style search to identify and save distinct low-energy structures.
 
-The first project focuses on one implementation of the molecular dynamics workflow, while the second project provides an alternative implementation or variation of the same general approach. Each project folder includes its own `README.md` with more detailed information about the method, configuration parameters, required dependencies, and instructions for running the simulations.
+**Project 2** provides a browser-based tool for visualizing VASP `PARCHG` data as simulated scanning tunnelling microscopy (STM) images. The viewer supports iso-height and iso-current visualization, adjustable processing and display parameters, and export of STM images and calculated data. It runs entirely in a modern web browser without requiring a Python environment or server-side processing.
 
 ## Projects
 
-* [`project-1/`](project-1/) — First molecular dynamics implementation.
-* [`project-2/`](project-2/) — Alternative molecular dynamics implementation.
+* [`Project 1`](project-1/) — MACE + D3 minima-hopping workflow for low-energy structure exploration.
+* [`Project 2`](project-2/) — Web-based STM viewer for VASP `PARCHG` data.
 
 ## License
 
-This repository is licensed under the **MIT License**. See the [LICENSE](LICENSE) file for details.
+This repository is licensed under the **MIT License**. See the [LICENSE](LICENSE) file for the full license text.
+
