@@ -450,4 +450,8 @@ The current script does not explicitly set a random seed, so velocity initializa
 
 ## License
 
-No project license was included with the supplied files. Add a `LICENSE` file before public distribution if you want to define reuse and redistribution terms.
+This repository, including the source code and configuration files contained in its project directories, is licensed under the MIT License.
+
+You are free to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the software, subject to the terms of the MIT License.
+
+See the LICENSE file for the full license text.
