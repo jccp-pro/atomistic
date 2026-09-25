@@ -1,0 +1,62 @@
+# ------------------------
+# Input and output files
+# ------------------------
+input_file: "initial_config.cif"
+traj_file: "md_nvt.traj"
+final_xyz: "final_config.xyz"
+final_pdb: "final_config.pdb"
+final_cif: "final_config.cif"
+
+# ------------------------
+# MACE model
+# ------------------------
+mace_model_path: "/lustre/home/mmm1507/models/mace/2024-01-07-mace-128-L2_epoch-199.model"
+
+
+# Two bottom layers are frozen
+
+# ------------------------
+# Initial optimization
+# ------------------------
+optimize_initial: true
+optimize_final_structures: true
+
+# ------------------------
+# Velocity initialization
+# ------------------------
+temperature: 300
+
+# ------------------------
+# MD Simulation Before Simulated Annealing
+# ------------------------
+pre_anneal_md:
+  enable: true
+  temperature: 300
+  timestep: 0.15
+  equilibration_time: 300
+  production_time: 300
+  taut: 100
+  num_high_energy_configs: 5
+
+# ------------------------
+# MD thermostat parameters
+# ------------------------
+timestep: 0.15
+taut: 100
+
+# ------------------------
+# Minima Hopping Parameters
+# ------------------------
+minima_hopping:
+  escape_temperature: 400
+  initial_temperature: 300
+  escape_md_steps: 200
+  max_hops: 30
+  energy_tolerance: 1e-3
+  max_attempts: 3
+
+# ------------------------
+# Logging & Output
+# ------------------------
+log_interval: 40
+traj_interval: 40
