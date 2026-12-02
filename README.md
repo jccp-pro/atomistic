@@ -2,6 +2,8 @@
 
 # Atomistic
 
+### Live deployment: [jccp-pro.github.io/atomistic](https://jccp-pro.github.io/atomistic/)
+
 **Computational materials science tools: structure exploration with machine-learning potentials and STM image simulation in the browser.**
 
 [![Live site](https://img.shields.io/badge/Live_site-GitHub_Pages-4a9eff?style=for-the-badge&logo=github)](https://jccp-pro.github.io/atomistic/)
