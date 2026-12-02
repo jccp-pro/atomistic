@@ -1,6 +1,6 @@
 <div align="center">
 
-# 🧭 MACE + D3 Minima-Hopping Workflow
+# MACE + D3 Minima-Hopping Workflow
 
 **Explore low-energy atomic structures with a MACE machine-learning interatomic potential and a DFT-D3(BJ) dispersion correction.**
 
@@ -16,7 +16,7 @@
 ![Loguru](https://img.shields.io/badge/Logging-Loguru-FF9800)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green)](LICENSE.txt)
 
-[← All projects](../README.md) · [Quick start](#-quick-start) · [Configuration](#configuration) · [Output](#output) · [Limitations](#current-implementation-notes)
+[← All projects](../README.md) · [Quick start](#quick-start) · [Configuration](#configuration) · [Output](#output) · [Limitations](#current-implementation-notes)
 
 </div>
 
@@ -24,7 +24,7 @@
 
 A Python/ASE **custom minima-hopping-style workflow**: it optionally relaxes the initial structure, runs NVT molecular dynamics to generate energetic starting structures, and then alternates finite-temperature MD escapes with local BFGS optimization to discover distinct minima.
 
-## 🚀 Quick start
+## Quick start
 
 ```bash
 cd project-1

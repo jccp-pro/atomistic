@@ -1,6 +1,6 @@
 <div align="center">
 
-# ⚛️ Atomistic
+# Atomistic
 
 **Computational materials science tools: structure exploration with machine-learning potentials and STM image simulation in the browser.**
 
@@ -22,14 +22,14 @@
 
 ---
 
-## 📦 Projects
+## Projects
 
-| | Project | What it does | Stack | Links |
-|---|---|---|---|---|
-| 🧭 | **MACE + D3 Minima Hopping** | Explores low-energy atomic structures with MD escapes and BFGS relaxations | Python · PyTorch · ASE · MACE · torch-dftd | [Docs](project-1/README.md) · [Code](project-1/main.py) · [Page](https://jccp-pro.github.io/atomistic/project-1/) |
-| 🔬 | **STM Viewer** | Simulates STM images from VASP `PARCHG` files | HTML · CSS · JavaScript · Canvas · Web Workers | [Docs](project-2/README.md) · [**Live app**](https://jccp-pro.github.io/atomistic/project-2/STM_Viewer.html) |
+| Project | What it does | Stack | Links |
+|---|---|---|---|
+| **MACE + D3 Minima Hopping** | Explores low-energy atomic structures with MD escapes and BFGS relaxations | Python · PyTorch · ASE · MACE · torch-dftd | [Docs](project-1/README.md) · [Code](project-1/main.py) · [Page](https://jccp-pro.github.io/atomistic/project-1/) |
+| **STM Viewer** | Simulates STM images from VASP `PARCHG` files | HTML · CSS · JavaScript · Canvas · Web Workers | [Docs](project-2/README.md) · [**Live app**](https://jccp-pro.github.io/atomistic/project-2/STM_Viewer.html) |
 
-## 🚀 Quick start
+## Quick start
 
 ```bash
 git clone https://github.com/jccp-pro/atomistic.git
@@ -38,9 +38,9 @@ cd atomistic
 
 **STM Viewer:** open `project-2/STM_Viewer.html` in a modern browser and click **Load Demo Data**.
 
-**Minima hopping:** requires a MACE model and an initial structure (neither is included). See the [setup guide](project-1/README.md#-quick-start).
+**Minima hopping:** requires a MACE model and an initial structure (neither is included). See the [setup guide](project-1/README.md#quick-start).
 
-## 🗂️ Repository structure
+## Repository structure
 
 ```text
 atomistic/
@@ -58,7 +58,7 @@ atomistic/
     └── README.md
 ```
 
-## 🌐 Deployment
+## Deployment
 
 The site is static and has no build step. It is served by **GitHub Pages** from the `main` branch, root folder
 (**Settings → Pages → Deploy from a branch → `main` / `(root)`**). Every push to `main` then updates the site.
@@ -69,6 +69,6 @@ To preview it locally:
 python -m http.server 8000   # then open http://localhost:8000
 ```
 
-## 📄 License
+## License
 
 Released under the [MIT License](LICENSE).

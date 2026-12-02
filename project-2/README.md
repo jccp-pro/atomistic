@@ -1,10 +1,10 @@
 <div align="center">
 
-# 🔬 STM Viewer — Web Edition
+# STM Viewer — Web Edition
 
 **Simulated scanning tunnelling microscopy images from VASP `PARCHG` data, entirely in your browser.**
 
-[![Open live app](https://img.shields.io/badge/▶_Open-Live_app-ff7a2f?style=for-the-badge)](https://jccp-pro.github.io/atomistic/project-2/STM_Viewer.html)
+[![Open live app](https://img.shields.io/badge/Open-Live_app-ff7a2f?style=for-the-badge)](https://jccp-pro.github.io/atomistic/project-2/STM_Viewer.html)
 
 ![HTML5](https://img.shields.io/badge/HTML5-E34F26?logo=html5&logoColor=white)
 ![CSS3](https://img.shields.io/badge/CSS3-1572B6?logo=css&logoColor=white)
