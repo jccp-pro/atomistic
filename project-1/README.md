@@ -1,8 +1,50 @@
-# MACE + D3 Minima-Hopping Workflow
+<div align="center">
 
-A Python/ASE workflow for exploring low-energy atomic structures using a **MACE machine-learning interatomic potential** combined with a **DFT-D3 dispersion correction**.
+# 🧭 MACE + D3 Minima-Hopping Workflow
 
-The current implementation is a **custom minima-hopping-style workflow**. It performs an optional initial geometry optimization, runs NVT molecular dynamics to generate energetic starting structures, and then repeatedly alternates between finite-temperature MD escape steps and local BFGS optimization to discover distinct minima.
+**Explore low-energy atomic structures with a MACE machine-learning interatomic potential and a DFT-D3(BJ) dispersion correction.**
+
+![Python](https://img.shields.io/badge/Python-3776AB?logo=python&logoColor=white)
+![PyTorch](https://img.shields.io/badge/PyTorch-EE4C2C?logo=pytorch&logoColor=white)
+![CUDA](https://img.shields.io/badge/CUDA-optional-76B900?logo=nvidia&logoColor=white)
+![NumPy](https://img.shields.io/badge/NumPy-013243?logo=numpy&logoColor=white)
+![ASE](https://img.shields.io/badge/ASE-2E7D32)
+![MACE](https://img.shields.io/badge/MACE-mace--torch-6A1B9A)
+![torch-dftd](https://img.shields.io/badge/DFT--D3(BJ)-torch--dftd-455A64)
+![Matplotlib](https://img.shields.io/badge/Matplotlib-11557C)
+![YAML](https://img.shields.io/badge/Config-YAML-CB171E?logo=yaml&logoColor=white)
+![Loguru](https://img.shields.io/badge/Logging-Loguru-FF9800)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green)](LICENSE.txt)
+
+[← All projects](../README.md) · [Quick start](#-quick-start) · [Configuration](#configuration) · [Output](#output) · [Limitations](#current-implementation-notes)
+
+</div>
+
+---
+
+A Python/ASE **custom minima-hopping-style workflow**: it optionally relaxes the initial structure, runs NVT molecular dynamics to generate energetic starting structures, and then alternates finite-temperature MD escapes with local BFGS optimization to discover distinct minima.
+
+## 🚀 Quick start
+
+```bash
+cd project-1
+python -m venv .venv
+source .venv/bin/activate        # Windows PowerShell: .venv\Scripts\Activate.ps1
+
+python -m pip install --upgrade pip
+pip install torch ase numpy pyyaml loguru matplotlib mace-torch torch-dftd
+```
+
+Then add your initial structure (`initial_config.cif`), set `mace_model_path` in `config.yaml` to your MACE model, and run:
+
+```bash
+python main.py
+```
+
+> [!IMPORTANT]
+> The initial structure and the MACE model are **not included** in this repository.
+
+For CUDA systems, install the PyTorch build matching your CUDA version before the other dependencies. On HPC systems, run the same command inside a scheduler job after loading the Python/CUDA environment.
 
 ## Overview
 
@@ -28,80 +70,26 @@ The workflow:
 
 ## Workflow
 
-```text
-initial_config.cif
-        |
-        v
-Freeze bottom two atomic layers
-        |
-        v
-MACE + DFT-D3(BJ) calculator
-        |
-        v
-Optional initial BFGS optimization
-        |
-        v
-NVT Berendsen equilibration
-        |
-        v
-NVT production MD
-        |
-        v
-Rank production frames by energy
-        |
-        v
-Select N highest-energy structures
-        |
-        +-------------------------------+
-        |                               |
-        v                               |
-Assign velocities at escape T          |
-        |                               |
-        v                               |
-Short NVT escape MD                     |
-        |                               |
-        v                               |
-BFGS local optimization                 |
-        |                               |
-        v                               |
-New minimum by energy tolerance? -------+
-        |
-        v
-Save XYZ/CIF + record energy
-        |
-        v
-Track global minimum
+```mermaid
+flowchart TD
+    A[Initial structure] --> B[Freeze bottom two layers]
+    B --> C[MACE + DFT-D3 BJ calculator]
+    C --> D[Optional BFGS optimization]
+    D --> E[NVT Berendsen equilibration]
+    E --> F[NVT production MD]
+    F --> G[Select N highest-energy frames]
+    G --> H[Assign velocities at escape T]
+    H --> I[Short NVT escape MD]
+    I --> J[BFGS local optimization]
+    J --> K{New minimum by energy tolerance?}
+    K -- yes --> L[Save XYZ/CIF and update global minimum]
+    L --> H
+    K -- no, retry up to max_attempts --> H
 ```
-
-## Requirements
-
-The script imports the following main Python packages:
-
-- Python
-- PyTorch
-- NumPy
-- PyYAML
-- ASE
-- Loguru
-- Matplotlib
-- MACE (`mace-torch`)
-- `torch-dftd`
-
-A typical environment can be created with:
-
-```bash
-python -m venv .venv
-source .venv/bin/activate
-
-python -m pip install --upgrade pip
-pip install torch ase numpy pyyaml loguru matplotlib mace-torch torch-dftd
-```
-
-For CUDA systems, install the PyTorch build appropriate for the CUDA version available on the machine before installing the remaining dependencies.
 
 ## Repository Layout
 
-A minimal project layout is:
+A working directory looks like this (`initial_config.cif` is supplied by you):
 
 ```text
 .
@@ -258,7 +246,7 @@ because each duration is divided by the `0.15 fs` timestep.
 
 ## Minima-Hopping-Style Search
 
-Each selected starting configuration is processed independently.
+Selected starting configurations are processed one after another. The list of visited minima is shared among them, so a minimum found from one configuration counts as a duplicate for the following ones.
 
 For every attempted hop, the script:
 
@@ -363,6 +351,8 @@ log_interval
 traj_interval
 ```
 
+`traj_file` and `mace_model_path` must still be present in the file, otherwise the script stops with a `KeyError`.
+
 In addition:
 
 - `minima_hopping.initial_temperature` is loaded into a variable, but it is not used as the actual MD escape temperature.
@@ -373,23 +363,6 @@ In addition:
 - Distinct minima are identified only by total energy, so structurally different configurations with nearly identical energies may be treated as duplicates.
 - The workflow uses fixed-temperature NVT sampling; there is currently no explicit simulated-annealing temperature ramp.
 - The escape MD timestep (`0.15 fs`) and thermostat coupling time (`100 fs`) are hard-coded in the hopping loop instead of being taken from the top-level YAML values.
-
-## Running
-
-Make sure that:
-
-1. `config.yaml` is in the working directory.
-2. `input_file` points to an existing ASE-readable structure.
-3. `mace_model_path` points to an existing MACE model.
-4. All Python dependencies are installed.
-
-Then run:
-
-```bash
-python md_nvt.py_pytorch_mace_min_hop_Manual_mod.py
-```
-
-For an HPC system, run the same command inside the appropriate scheduler job after loading the required Python/CUDA environment.
 
 ## Logging
 
@@ -450,8 +423,4 @@ The current script does not explicitly set a random seed, so velocity initializa
 
 ## License
 
-This repository, including the source code and configuration files contained in its project directories, is licensed under the MIT License.
-
-You are free to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the software, subject to the terms of the MIT License.
-
-See the LICENSE file for the full license text.
+Released under the [MIT License](LICENSE.txt).

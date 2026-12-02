@@ -1,12 +1,36 @@
-# STM Viewer — Web Edition
+<div align="center">
 
-A browser-based viewer for visualizing **VASP PARCHG** data as simulated scanning tunnelling microscopy (STM) images.
+# 🔬 STM Viewer — Web Edition
 
-The application runs entirely in the browser. No installation, Python environment, or server-side processing is required.
+**Simulated scanning tunnelling microscopy images from VASP `PARCHG` data, entirely in your browser.**
+
+[![Open live app](https://img.shields.io/badge/▶_Open-Live_app-ff7a2f?style=for-the-badge)](https://jccp-pro.github.io/atomistic/project-2/STM_Viewer.html)
+
+![HTML5](https://img.shields.io/badge/HTML5-E34F26?logo=html5&logoColor=white)
+![CSS3](https://img.shields.io/badge/CSS3-1572B6?logo=css&logoColor=white)
+![JavaScript](https://img.shields.io/badge/Vanilla_JavaScript-F7DF1E?logo=javascript&logoColor=black)
+![Canvas](https://img.shields.io/badge/Canvas_API-rendering-00897B)
+![Web Workers](https://img.shields.io/badge/Web_Workers-background_processing-5C6BC0)
+![File System Access](https://img.shields.io/badge/File_System_Access_API-export-607D8B)
+![VASP](https://img.shields.io/badge/VASP-PARCHG-6A1B9A)
+![No build](https://img.shields.io/badge/Build_step-none-brightgreen)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green)](LICENSE.txt)
+
+[← All projects](../README.md) · [Features](#features) · [How to use](#how-to-use) · [Parameters](#parameters) · [Privacy](#privacy)
+
+</div>
+
+---
+
+A single self-contained HTML file: no installation, no Python environment and no server-side processing.
+
+> [!TIP]
+> No `PARCHG` at hand? Click **Load Demo Data** to explore a synthetic surface.
 
 ## Features
 
 - Load VASP `PARCHG` files directly from your computer
+- Built-in synthetic demo data
 - Iso-height STM visualization
 - Iso-current / constant-current visualization
 - Adjustable Z cut (`Zc`)
@@ -24,43 +48,20 @@ The application runs entirely in the browser. No installation, Python environmen
 
 ## Live use
 
-If the project is published with **GitHub Pages**, the viewer can be opened directly in a web browser.
-
-Otherwise, download the repository and open:
-
-```text
-index.html
-```
-
-in a modern browser.
+Open the hosted version at **<https://jccp-pro.github.io/atomistic/project-2/STM_Viewer.html>**, or download the repository and open `STM_Viewer.html` in a modern browser.
 
 ## Repository structure
 
-A minimal repository can look like this:
-
 ```text
-STM-Viewer/
-├── index.html
-├── README.md
-├── LICENSE
-└── .gitignore
-```
-
-Optional screenshots or example material can be placed in separate folders:
-
-```text
-STM-Viewer/
-├── index.html
-├── README.md
-├── LICENSE
-├── .gitignore
-├── images/
-└── examples/
+project-2/
+├── STM_Viewer.html   # Complete application
+├── LICENSE.txt
+└── README.md
 ```
 
 ## How to use
 
-1. Open `index.html` in your browser.
+1. Open `STM_Viewer.html` in your browser.
 2. Click **Load PARCHG**.
 3. Select a VASP `PARCHG` file.
 4. Wait for the file to be parsed and the STM image to be generated.
@@ -139,6 +140,9 @@ The viewer includes several colour maps suitable for STM visualization, includin
 - `gray`
 - `Blues`
 - `coolwarm`
+- `bwr`, `seismic`, `RdBu`, `RdYlBu`, `twilight`, `twilight_shifted`
+
+Diverging maps and `Blues` also have reversed (`_r`) variants.
 
 The colour scale can also be controlled manually using the `min` and `max` fields.
 
@@ -215,7 +219,7 @@ gzip -k PARCHG
 
 PARCHG processing is performed locally in the browser.
 
-The application does not require the PARCHG file to be uploaded to a web server. When used from GitHub Pages, the application itself is downloaded from GitHub, but the selected PARCHG file is processed locally by the browser.
+The only external resource requested is the IBM Plex font from Google Fonts. The application does not require the PARCHG file to be uploaded to a web server. When used from GitHub Pages, the application itself is downloaded from GitHub, but the selected PARCHG file is processed locally by the browser.
 
 ## Browser support
 
@@ -232,22 +236,6 @@ Good choices include:
 For very large PARCHG files, a 64-bit desktop browser with sufficient available memory is recommended.
 
 The native **Save As** file picker is browser-dependent. If it is unavailable, the viewer falls back to a normal browser download.
-
-## GitHub Pages
-
-The application is suitable for hosting with GitHub Pages because it is a static HTML/JavaScript application.
-
-To publish it:
-
-1. Rename the main application file to `index.html`.
-2. Push the repository to GitHub.
-3. Open the repository on GitHub.
-4. Go to **Settings → Pages**.
-5. Under **Build and deployment**, select **Deploy from a branch**.
-6. Select your main branch and the repository root.
-7. Save the configuration.
-
-GitHub will provide a public URL for the STM Viewer.
 
 ## Recommended `.gitignore`
 
@@ -299,9 +287,5 @@ Useful contributions may include:
 This project is an independent visualization tool for VASP-generated data. VASP is developed and distributed separately by the Vienna Ab initio Simulation Package team.
 
 ## License
-This repository, including the source code and configuration files contained in its project directories, is licensed under the MIT License.
 
-You are free to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the software, subject to the terms of the MIT License.
-
-See the LICENSE file for the full license text.
-
+Released under the [MIT License](LICENSE.txt).

@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Atomistic — Computational Materials Science</title>
+<meta name="description" content="Minima hopping with MACE + D3 and a browser-based STM viewer for VASP PARCHG data.">
+<style>
+:root{--bg:#0d0f14;--panel:#13161e;--border:#2a2f3e;--accent:#4a9eff;--accent2:#ff7a2f;--text:#c8d0e0;--dim:#8892aa;--bright:#e8eaf0}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:radial-gradient(1200px 600px at 50% -10%,#1a2540,var(--bg) 70%) fixed,var(--bg);color:var(--text);line-height:1.6;min-height:100vh;display:flex;flex-direction:column}
+main{width:100%;max-width:960px;margin:0 auto;padding:64px 20px;flex:1}
+h1{color:var(--bright);font-size:clamp(2rem,6vw,3rem);line-height:1.15;margin-bottom:12px}
+h2{color:var(--bright);font-size:1.25rem;margin-bottom:8px}
+.lead{color:var(--dim);max-width:640px;margin-bottom:40px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:20px}
+.card{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:26px;display:flex;flex-direction:column;gap:14px;transition:border-color .2s,transform .2s}
+.card:hover{border-color:var(--accent);transform:translateY(-3px)}
+.icon{font-size:2rem}
+.tags{display:flex;flex-wrap:wrap;gap:6px;list-style:none}
+.tags li{font:12px ui-monospace,Consolas,monospace;border:1px solid var(--border);border-radius:99px;padding:2px 10px;color:var(--accent)}
+.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:auto}
+.btn{text-decoration:none;font-size:.9rem;font-weight:600;border-radius:8px;padding:9px 16px;border:1px solid var(--border);color:var(--text)}
+.btn:hover{border-color:var(--accent);color:var(--bright)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#05101f}
+pre{background:#080a0e;border:1px solid var(--border);border-radius:8px;padding:14px;overflow-x:auto;font-size:13px;margin:10px 0 24px}
+ol{padding-left:20px;margin-bottom:24px}
+.back{color:var(--accent);text-decoration:none;display:inline-block;margin-bottom:24px}
+footer{text-align:center;color:var(--dim);font-size:.85rem;padding:24px;border-top:1px solid var(--border)}
+footer a{color:var(--accent)}
+</style>
+</head>
+<body>
+<main>
+<h1>⚛️ Atomistic</h1>
+<p class="lead">Computational materials science projects: low-energy structure exploration with machine-learning potentials, and STM image simulation from VASP data.</p>
+<div class="grid">
+  <article class="card">
+    <div class="icon">🧭</div>
+    <h2>MACE + D3 Minima Hopping</h2>
+    <p>A Python workflow that combines molecular dynamics and BFGS relaxations to find distinct low-energy atomic structures.</p>
+    <ul class="tags"><li>Python</li><li>PyTorch</li><li>ASE</li><li>MACE</li><li>DFT-D3</li></ul>
+    <div class="actions">
+      <a class="btn primary" href="project-1/index.html">Open project</a>
+      <a class="btn" href="https://github.com/jccp-pro/atomistic/blob/main/project-1/README.md">Documentation</a>
+    </div>
+  </article>
+  <article class="card">
+    <div class="icon">🔬</div>
+    <h2>STM Viewer</h2>
+    <p>Visualize VASP PARCHG files as simulated STM images, in iso-height or iso-current mode. Files are processed locally in your browser.</p>
+    <ul class="tags"><li>HTML5</li><li>CSS3</li><li>JavaScript</li><li>Canvas</li><li>Web Workers</li><li>VASP</li></ul>
+    <div class="actions">
+      <a class="btn primary" href="project-2/STM_Viewer.html">Launch viewer</a>
+      <a class="btn" href="https://github.com/jccp-pro/atomistic/blob/main/project-2/README.md">Documentation</a>
+    </div>
+  </article>
+</div>
+</main>
+<footer>MIT License · <a href="https://github.com/jccp-pro/atomistic">Source on GitHub</a></footer>
+</body>
+</html>
